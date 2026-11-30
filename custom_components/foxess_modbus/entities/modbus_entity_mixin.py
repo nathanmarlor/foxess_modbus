@@ -39,8 +39,9 @@ def get_entity_id(controller: EntityController, platform: Platform, key: str) ->
 
     if entity_id is None:
         # This can happen when first setting up, as the target entity hasn't been created yet.
-        # In this case, assume that it's going to be correctly named
-        entity_id = _add_entity_id_prefix(key, controller.inverter_details)
+        # In this case, assume that it's going to be correctly named and return the expected entity_id
+        # which should include the platform.
+        entity_id = f"{platform}.{_add_entity_id_prefix(key, controller.inverter_details)}"
 
     return entity_id
 
