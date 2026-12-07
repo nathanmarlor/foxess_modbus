@@ -1,4 +1,3 @@
-import re
 import uuid
 from datetime import datetime
 from datetime import timezone
@@ -17,9 +16,7 @@ from homeassistant.components.energy.data import GridSourceType
 from homeassistant.components.energy.data import SolarSourceType
 from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.core import callback
-from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.selector import selector
-from slugify import slugify
 
 from ..const import CONFIG_ENTRY_TITLE
 from ..const import CONFIG_SAVE_TIME
@@ -81,86 +78,13 @@ class FlowHandler(FlowHandlerMixin, config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_friendly_name(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Let the user enter a friendly name for their inverter"""
 
-        # This is a bit involved, so we'll avoid _with_default_form
+        async def friendly_name_complete() -> ConfigFlowResult:
+            self._all_inverters.append(self._inverter_data)
+            self._inverter_data = InverterData()
+            return await self.async_step_add_another_inverter()
 
-        def generate_entity_id_prefix(friendly_name: str | None) -> str:
-            return slugify(friendly_name, separator="_").strip("_") if friendly_name else ""
-
-        def is_unique_entity_id_prefix(entity_id_prefix: str) -> bool:
-            return not any(x for x in self._all_inverters if x.entity_id_prefix == entity_id_prefix)
-
-        show_entity_id_prefix_input = False
-        errors = {}
-        if user_input:
-            ready_to_submit = True
-            entity_id_prefix = None
-
-            friendly_name = user_input.get("friendly_name", "")
-            autogenerate_entity_id_prefix = user_input.get("autogenerate_entity_id_prefix", True)
-
-            if any(x for x in self._all_inverters if x.friendly_name == friendly_name):
-                errors["friendly_name"] = "duplicate_friendly_name"
-            else:
-                # 1. If they unchecked "auto-generate entity ID prefix"...
-                if not autogenerate_entity_id_prefix:
-                    # a. If we haven't yet shown the input box, then show this and pre-populate with our guess. Don't
-                    #    check whether our value is valid at this point
-                    if "entity_id_prefix" not in user_input:
-                        show_entity_id_prefix_input = True
-                        ready_to_submit = False
-                        user_input["entity_id_prefix"] = generate_entity_id_prefix(friendly_name)
-                    # b. If they input a value (or submitted our auto-generated value), validate it
-                    else:
-                        entity_id_prefix = user_input["entity_id_prefix"]
-                        show_entity_id_prefix_input = True
-                        if entity_id_prefix and (
-                            not re.fullmatch(r"[a-z0-9_]+", entity_id_prefix)
-                            or entity_id_prefix.startswith("_")
-                            or entity_id_prefix.endswith("_")
-                        ):
-                            errors["entity_id_prefix"] = "invalid_entity_id_prefix"
-                        elif not is_unique_entity_id_prefix(entity_id_prefix):
-                            errors["entity_id_prefix"] = "duplicate_entity_id_prefix"
-
-                # 2. If checked "auto-generate entity ID prefix"...
-                else:
-                    # Try and generate one ourselves
-                    entity_id_prefix = generate_entity_id_prefix(friendly_name)
-                    # a. If it's not unique, then show an error, show an input box, and check the "specify an entity
-                    #    ID" checkbox
-                    if not is_unique_entity_id_prefix(entity_id_prefix):
-                        show_entity_id_prefix_input = True
-                        user_input["autogenerate_entity_id_prefix"] = False
-                        user_input["entity_id_prefix"] = entity_id_prefix
-                        errors["entity_id_prefix"] = "unable_to_generate_entity_id_prefix"
-
-            # If we got to here, then we're all good. Don't move on if they checked the "specify entity ID prefix"
-            # checkbox
-            if ready_to_submit and not errors:
-                assert entity_id_prefix is not None
-                self._inverter_data.entity_id_prefix = entity_id_prefix
-                # It would probably make more sense to use the entity_id_prefix here, but for a long time the
-                # friendly_name and entity_id_prefix were the same (i.e. not slugified). We keep this behaviour
-                # (allowing spaces, special chars, etc in the friendly name) so that if someone removes and
-                # re-adds the integration using the same friendly_name, their unique IDs stay the same.
-                self._inverter_data.unique_id_prefix = friendly_name
-                self._inverter_data.friendly_name = friendly_name
-                self._all_inverters.append(self._inverter_data)
-                self._inverter_data = InverterData()
-                return await self.async_step_add_another_inverter()
-
-        schema_parts: dict[Any, Any] = {}
-        schema_parts[vol.Optional("friendly_name")] = cv.string
-        schema_parts[vol.Required("autogenerate_entity_id_prefix", default=True)] = cv.boolean
-        if show_entity_id_prefix_input:
-            schema_parts[vol.Optional("entity_id_prefix", default="")] = vol.Any(None, str)
-        schema = vol.Schema(schema_parts)
-
-        schema_with_input = self.add_suggested_values_to_schema(schema, user_input)
-        return self.async_show_form(
-            step_id="friendly_name",
-            data_schema=schema_with_input,
-            errors=errors,
+        return await self.friendly_name_step(
+            user_input, self._inverter_data, self._all_inverters, friendly_name_complete
         )
 
     async def async_step_add_another_inverter(self, _user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
