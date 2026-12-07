@@ -9,12 +9,12 @@ import asyncio
 import copy
 import logging
 import uuid
+from collections.abc import Mapping
 from typing import Any
 
 from homeassistant.components.energy.data import async_get_manager
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.typing import UNDEFINED
 from slugify import slugify
 
 from .client.modbus_client import ModbusClient
@@ -137,7 +137,7 @@ async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry) ->
 
     data = copy.deepcopy(dict(config_entry.data))
     version = config_entry.version
-    new_options = UNDEFINED
+    new_options: Mapping[str, Any] = config_entry.options
 
     if version == 1:
         # Introduce adapter selection
@@ -153,7 +153,6 @@ async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry) ->
             new_options = {INVERTERS: {}}
         else:
             inverter_options = {}
-            new_options = UNDEFINED
 
         for modbus_type, modbus_type_inverters in config_entry.data.items():
             if modbus_type in [TCP, UDP, SERIAL]:  # Didn't have RTU_OVER_TCP then
