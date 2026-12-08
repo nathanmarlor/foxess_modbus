@@ -58,6 +58,8 @@ Recommended installation is through [HACS][hacs]:
 4. Search for and select 'FoxESS - Modbus' (If the integration is not found, empty your browser cache and reload the page)
 5. Proceed with the configuration
 
+To add another inverter later, go to Settings > Devices and Services > FoxESS - Modbus > Configure > Add another inverter. If you have more than one inverter, you can remove one from the same menu. Your other inverters and their entities are left unchanged.
+
 ## Usage
 
 1. Navigate to Settings -> Devices & Services to find:
