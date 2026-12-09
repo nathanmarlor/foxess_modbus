@@ -70,15 +70,19 @@ Recommended installation is through [HACS][hacs]:
 
 ## Charge Periods
 
-If your inverter supports setting charge periods, you can use install the [Charge Periods lovelace card](https://github.com/nathanmarlor/foxess_modbus_charge_period_card):
+If your inverter supports setting charge periods, you can install the [Charge Periods lovelace card](https://github.com/nathanmarlor/foxess_modbus_charge_period_card):
 
 ![Charge Periods](images/charge-periods.png)
 
 ## Services
 
+### Read Registers
+
+The `foxess_modbus.read_registers` action reads one or more input or holding registers for debugging. Specify the inverter, start address, register count and register type (`input` or `holding`). The action returns a `values` mapping of register addresses to their values, or an `error` message if the read fails.
+
 ### Write Service
 
-A service to write any modbus address is available, similar to the native Home Assistant service. To use a service, navigate to Developer Tools -> Services and select it from the drop-down.
+A service to write any modbus address is available, similar to the native Home Assistant service. To use a service, navigate to Developer Tools -> Actions and select it from the drop-down.
 
 ![Service](images/svc-write.png)
 
