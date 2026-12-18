@@ -1593,6 +1593,35 @@
   },
   {
     "addresses": [
+      49229
+    ],
+    "key": "standby",
+    "name": "Standby",
+    "off_value": 0,
+    "on_value": 1,
+    "type": "switch"
+  },
+  {
+    "addresses": [
+      49230
+    ],
+    "key": "standby_threshold",
+    "name": "Standby Threshold",
+    "scale": null,
+    "signed": true,
+    "type": "sensor"
+  },
+  {
+    "addresses": [
+      49230
+    ],
+    "key": "standby_threshold",
+    "name": "Standby Threshold",
+    "scale": null,
+    "type": "number"
+  },
+  {
+    "addresses": [
       39624,
       39623
     ],

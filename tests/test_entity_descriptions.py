@@ -8,6 +8,7 @@ from homeassistant.components.binary_sensor import BinarySensorEntity
 from homeassistant.components.number import NumberEntity
 from homeassistant.components.select import SelectEntity
 from homeassistant.components.sensor import SensorEntity
+from homeassistant.components.switch import SwitchEntity
 from homeassistant.core import HomeAssistant
 from syrupy.assertion import SnapshotAssertion
 from syrupy.extensions.json import JSONSnapshotExtension
@@ -36,7 +37,7 @@ async def test_creates_all_entities(hass: HomeAssistant) -> None:
 
     for profile in INVERTER_PROFILES.values():
         for connection_type, connection_type_profile in profile.connection_types.items():
-            for entity_type in [SensorEntity, BinarySensorEntity, SelectEntity, NumberEntity]:
+            for entity_type in [SensorEntity, BinarySensorEntity, SelectEntity, NumberEntity, SwitchEntity]:
                 controller.inverter_details = {
                     INVERTER_BASE: profile.model,
                     INVERTER_CONN: connection_type,
