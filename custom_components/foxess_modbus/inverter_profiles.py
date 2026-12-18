@@ -84,14 +84,17 @@ H3_REGISTERS = SpecialRegisterConfig(
     individual_read_register_ranges=[(41000, 41999)],
 )
 # H3_REGISTERS with an extra range, see https://github.com/nathanmarlor/foxess_modbus/issues/692
+# 49204-49228: a single read spanning 49221 and 49222 gets no response (tested on H3 Pro), so keep the standby
+# registers 49229/49230 out of the read which starts at the work mode register 49203. Nothing in between is used.
 H3_PRO_REGISTERS = SpecialRegisterConfig(
-    invalid_register_ranges=[(37633, 37699), (41001, 41006), (41012, 41013), (41015, 41015)],
+    invalid_register_ranges=[(37633, 37699), (41001, 41006), (41012, 41013), (41015, 41015), (49204, 49228)],
     individual_read_register_ranges=[(41000, 41999)],
 )
 # See https://github.com/nathanmarlor/foxess_modbus/discussions/792
 # All the 410xx register are not specified within the document version V1.05.03.00
+# 49204-49228: see H3_PRO_REGISTERS
 H3_SMART_REGISTERS = SpecialRegisterConfig(
-    invalid_register_ranges=[(41001, 41006), (41012, 41013), (41015, 41015)],
+    invalid_register_ranges=[(41001, 41006), (41012, 41013), (41015, 41015), (49204, 49228)],
     individual_read_register_ranges=[(37609, 37620), (37632, 37636)],
 )
 # See https://github.com/nathanmarlor/foxess_modbus/pull/512
