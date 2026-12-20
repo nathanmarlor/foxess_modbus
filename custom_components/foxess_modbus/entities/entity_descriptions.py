@@ -3057,11 +3057,12 @@ def _configuration_entities() -> Iterable[EntityFactory]:
 
     # Register 49229: Idle State (standby), 0 = disabled, 1 = enabled
     # Register 49230: Idle load power threshold in W.
-    # Range per FoxESS Modbus doc V1.05.04.00: H3 (Smart) 100~200, H3 Pro 100~600
+    # Range per FoxESS Modbus doc V1.05.04.00: H3 Pro 100~600.
+    # Only offered on H3 Pro: the H3 Smart answers on these registers but has no standby setting.
     yield ModbusSwitchDescription(
         key="standby",
         address=[
-            ModbusAddressSpec(holding=49229, models=Inv.H3_PRO_SET | Inv.H3_SMART),
+            ModbusAddressSpec(holding=49229, models=Inv.H3_PRO_SET),
         ],
         name="Standby",
         icon="mdi:power-sleep",
@@ -3070,7 +3071,7 @@ def _configuration_entities() -> Iterable[EntityFactory]:
     yield ModbusSensorDescription(
         key="standby_threshold",
         addresses=[
-            ModbusAddressesSpec(holding=[49230], models=Inv.H3_PRO_SET | Inv.H3_SMART),
+            ModbusAddressesSpec(holding=[49230], models=Inv.H3_PRO_SET),
         ],
         name="Standby Threshold",
         device_class=SensorDeviceClass.POWER,
@@ -3088,21 +3089,6 @@ def _configuration_entities() -> Iterable[EntityFactory]:
         mode=NumberMode.BOX,
         native_min_value=100,
         native_max_value=600,
-        native_step=1,
-        native_unit_of_measurement="W",
-        device_class=NumberDeviceClass.POWER,
-        icon="mdi:power-sleep",
-        validate=[Range(0, 65535)],
-    )
-    yield ModbusNumberDescription(
-        key="standby_threshold",
-        addresses=[
-            ModbusAddressesSpec(holding=[49230], models=Inv.H3_SMART),
-        ],
-        name="Standby Threshold",
-        mode=NumberMode.BOX,
-        native_min_value=100,
-        native_max_value=200,
         native_step=1,
         native_unit_of_measurement="W",
         device_class=NumberDeviceClass.POWER,
