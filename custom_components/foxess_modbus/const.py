@@ -15,7 +15,8 @@ SENSOR = "sensor"
 BINARY_SENSOR = "binary_sensor"
 SELECT = "select"
 NUMBER = "number"
-PLATFORMS = [SENSOR, BINARY_SENSOR, SELECT, NUMBER]
+SWITCH = "switch"
+PLATFORMS = [SENSOR, BINARY_SENSOR, SELECT, NUMBER, SWITCH]
 ATTR_ENTRY_TYPE = "entry_type"
 
 # Modbus Options

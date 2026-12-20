@@ -33,6 +33,7 @@ from .modbus_inverter_state_sensor import ModbusInverterStateSensorDescription
 from .modbus_lambda_sensor import ModbusLambdaSensorDescription
 from .modbus_number import ModbusNumberDescription
 from .modbus_sensor import ModbusSensorDescription
+from .modbus_switch import ModbusSwitchDescription
 from .modbus_version_sensor import ModbusVersionSensorDescription
 from .modbus_work_mode_select import ModbusWorkModeSelectDescription
 from .remote_control_description import REMOTE_CONTROL_DESCRIPTION
@@ -3052,6 +3053,47 @@ def _configuration_entities() -> Iterable[EntityFactory]:
         device_class=NumberDeviceClass.POWER,
         icon="mdi:transmission-tower-export",
         validate=[Range(0, 99999)],
+    )
+
+    # Register 49229: Idle State (standby), 0 = disabled, 1 = enabled
+    # Register 49230: Idle load power threshold in W.
+    # Range per FoxESS Modbus doc V1.05.04.00: H3 Pro 100~600.
+    # Only offered on H3 Pro: the H3 Smart answers on these registers but has no standby setting.
+    yield ModbusSwitchDescription(
+        key="standby",
+        address=[
+            ModbusAddressSpec(holding=49229, models=Inv.H3_PRO_SET),
+        ],
+        name="Standby",
+        icon="mdi:power-sleep",
+        validate=[Range(0, 1)],
+    )
+    yield ModbusSensorDescription(
+        key="standby_threshold",
+        addresses=[
+            ModbusAddressesSpec(holding=[49230], models=Inv.H3_PRO_SET),
+        ],
+        name="Standby Threshold",
+        device_class=SensorDeviceClass.POWER,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement="W",
+        icon="mdi:power-sleep",
+        validate=[Range(0, 65535)],
+    )
+    yield ModbusNumberDescription(
+        key="standby_threshold",
+        addresses=[
+            ModbusAddressesSpec(holding=[49230], models=Inv.H3_PRO_SET),
+        ],
+        name="Standby Threshold",
+        mode=NumberMode.BOX,
+        native_min_value=100,
+        native_max_value=600,
+        native_step=1,
+        native_unit_of_measurement="W",
+        device_class=NumberDeviceClass.POWER,
+        icon="mdi:power-sleep",
+        validate=[Range(0, 65535)],
     )
 
     # Register 46501+46502: Import Power Limit (I32 in watts, KH_133 only)
