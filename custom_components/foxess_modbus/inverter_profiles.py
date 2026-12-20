@@ -296,6 +296,15 @@ _INVERTER_PROFILES_LIST = [
         versions={Version(1, 44): Inv.H1_G2_PRE144, None: Inv.H1_G2_144},
         special_registers=H1_G2_REGISTERS,
     ),
+    # Only this model and direct LAN have been verified. Keep polling within the tested FC03 blocks.
+    InverterModelProfile(InverterModel.P100, r"^P100-(6)-H$").add_connection_type(
+        ConnectionType.LAN,
+        RegisterType.HOLDING,
+        versions={None: Inv.P100},
+        special_registers=SpecialRegisterConfig(
+            invalid_register_ranges=[(31025, 39069), (39074, 39167), (39170, 39224), (39227, 39278), (39283, 39602)]
+        ),
+    ),
     # P1 is an OEM variant of the H1-G2, see https://github.com/nathanmarlor/foxess_modbus/discussions/914
     InverterModelProfile(InverterModel.P1, r"^P1-([\d\.]+)-E", capacity_parser=CapacityParser.H1).add_connection_type(
         ConnectionType.AUX,
@@ -524,7 +533,7 @@ _INVERTER_PROFILES_LIST = [
 
 INVERTER_PROFILES = {x.model: x for x in _INVERTER_PROFILES_LIST}
 assert len(INVERTER_PROFILES) == len(_INVERTER_PROFILES_LIST)
-assert all(ConnectionType.AUX in x.connection_types for x in _INVERTER_PROFILES_LIST)
+assert all(x.connection_types for x in _INVERTER_PROFILES_LIST)
 
 
 def create_entities(

@@ -35,3 +35,11 @@ def _detect(model: str) -> InverterModel:
 )
 def test_h3_model_detection(model: str, expected: InverterModel) -> None:
     assert _detect(model) == expected
+
+
+def test_p100_model_detection() -> None:
+    assert _detect("P100-6-H") == InverterModel.P100
+    profile = INVERTER_PROFILES[InverterModel.P100]
+    assert profile.inverter_capacity("P100-6-H") == 6000
+    assert not re.match(profile.model_pattern, "P100-8-H")
+    assert not re.match(profile.model_pattern, "P100-6-H-G2")

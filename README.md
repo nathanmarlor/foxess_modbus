@@ -22,6 +22,7 @@ Supported models:
 - FoxESS H3 (including AC3 and AOI-H3)
 - FoxESS H3 PRO
 - FoxESS P1
+- FoxESS P100-6-H (direct LAN, read-only PV, grid, load, battery SoC and daily solar energy)
 - FoxESS KH
 - Kuara H3
 - Sonnenkraft SK-HWR
