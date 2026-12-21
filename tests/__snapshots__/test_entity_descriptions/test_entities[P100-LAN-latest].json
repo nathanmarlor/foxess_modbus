@@ -1,6 +1,16 @@
 [
   {
     "addresses": [
+      37610
+    ],
+    "key": "bat_current",
+    "name": "Battery Current",
+    "scale": 0.1,
+    "signed": true,
+    "type": "sensor"
+  },
+  {
+    "addresses": [
       39238,
       39237
     ],
@@ -23,12 +33,63 @@
   },
   {
     "addresses": [
+      39612,
+      39611
+    ],
+    "key": "battery_discharge_today",
+    "name": "Battery Discharge Today",
+    "scale": 0.01,
+    "signed": true,
+    "type": "sensor"
+  },
+  {
+    "addresses": [
       31024
     ],
     "key": "battery_soc",
     "name": "Battery SoC",
     "scale": null,
     "signed": false,
+    "type": "sensor"
+  },
+  {
+    "addresses": [
+      37624
+    ],
+    "key": "battery_soh",
+    "name": "Battery SoH",
+    "scale": null,
+    "signed": false,
+    "type": "sensor"
+  },
+  {
+    "addresses": [
+      37609
+    ],
+    "key": "batvolt",
+    "name": "Battery Voltage",
+    "scale": 0.1,
+    "signed": true,
+    "type": "sensor"
+  },
+  {
+    "addresses": [
+      37617
+    ],
+    "key": "bms_cell_temp_high",
+    "name": "BMS Cell Temp High",
+    "scale": 0.1,
+    "signed": true,
+    "type": "sensor"
+  },
+  {
+    "addresses": [
+      37618
+    ],
+    "key": "bms_cell_temp_low",
+    "name": "BMS Cell Temp Low",
+    "scale": 0.1,
+    "signed": true,
     "type": "sensor"
   },
   {
@@ -142,6 +203,17 @@
   },
   {
     "addresses": [
+      39632,
+      39631
+    ],
+    "key": "load_energy_today",
+    "name": "Load Energy Today",
+    "scale": 0.01,
+    "signed": true,
+    "type": "sensor"
+  },
+  {
+    "addresses": [
       39226,
       39225
     ],
@@ -149,6 +221,17 @@
     "name": "Load Power",
     "scale": 0.001,
     "signed": true,
+    "type": "sensor"
+  },
+  {
+    "addresses": [
+      39630,
+      39629
+    ],
+    "key": "load_power_total",
+    "name": "Load Energy Total",
+    "scale": 0.01,
+    "signed": false,
     "type": "sensor"
   },
   {
@@ -302,6 +385,17 @@
     ],
     "key": "solar_energy_today",
     "name": "Solar Generation Today",
+    "scale": 0.01,
+    "signed": false,
+    "type": "sensor"
+  },
+  {
+    "addresses": [
+      39602,
+      39601
+    ],
+    "key": "solar_energy_total",
+    "name": "Solar Generation Total",
     "scale": 0.01,
     "signed": false,
     "type": "sensor"
