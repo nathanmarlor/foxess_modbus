@@ -302,7 +302,19 @@ _INVERTER_PROFILES_LIST = [
         RegisterType.HOLDING,
         versions={None: Inv.P100},
         special_registers=SpecialRegisterConfig(
-            invalid_register_ranges=[(31025, 39069), (39074, 39167), (39170, 39224), (39227, 39278), (39283, 39602)]
+            invalid_register_ranges=[
+                (31008, 31023),
+                (31025, 36000),
+                (36004, 39069),
+                (39074, 39133),
+                (39136, 39138),
+                (39140, 39167),
+                (39170, 39224),
+                (39230, 39236),
+                (39239, 39278),
+                (39283, 39602),
+                (39605, 39612),
+            ]
         ),
     ),
     # P1 is an OEM variant of the H1-G2, see https://github.com/nathanmarlor/foxess_modbus/discussions/914

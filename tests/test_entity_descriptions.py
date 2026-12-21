@@ -14,12 +14,15 @@ from syrupy.extensions.json import JSONSnapshotExtension
 
 from custom_components.foxess_modbus.common.entity_controller import ModbusControllerEntity
 from custom_components.foxess_modbus.common.types import ConnectionType
+from custom_components.foxess_modbus.common.types import Inv
 from custom_components.foxess_modbus.common.types import InverterModel
+from custom_components.foxess_modbus.common.types import RegisterType
 from custom_components.foxess_modbus.const import ENTITY_ID_PREFIX
 from custom_components.foxess_modbus.const import INVERTER_BASE
 from custom_components.foxess_modbus.const import INVERTER_CONN
 from custom_components.foxess_modbus.const import UNIQUE_ID_PREFIX
 from custom_components.foxess_modbus.entities.entity_descriptions import ENTITIES
+from custom_components.foxess_modbus.entities.modbus_sensor import ModbusSensorDescription
 from custom_components.foxess_modbus.inverter_profiles import INVERTER_PROFILES
 from custom_components.foxess_modbus.inverter_profiles import Version
 from custom_components.foxess_modbus.inverter_profiles import create_entities
@@ -102,3 +105,26 @@ def test_entities(
     entities.sort(key=lambda x: x.get("key", ""))
 
     assert entities == snapshot_json
+
+
+def test_p100_battery_power_direction() -> None:
+    """Charging is negative on the P100. Exercise the signed reading and both derived sensors."""
+    sensors = {
+        factory.key: factory
+        for factory in ENTITIES
+        if isinstance(factory, ModbusSensorDescription)
+        and factory.key in {"invbatpower", "battery_charge", "battery_discharge"}
+        and factory.serialize(Inv.P100, RegisterType.HOLDING) is not None
+    }
+    for watts, charge, discharge in [(-717, 0.717, 0.0), (0, 0.0, 0.0), (717, 0.0, 0.717)]:
+        for key, expected in [
+            ("invbatpower", watts / 1000),
+            ("battery_charge", charge),
+            ("battery_discharge", discharge),
+        ]:
+            sensor = sensors[key]
+            assert sensor.signed and sensor.scale is not None
+            value = watts * sensor.scale
+            if sensor.post_process is not None:
+                value = sensor.post_process(value)
+            assert value == pytest.approx(expected)
