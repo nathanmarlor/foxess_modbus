@@ -662,7 +662,7 @@ def _h1_current_voltage_power_entities() -> Iterable[EntityFactory]:
         # Negative = charging batteries
         validate=[Range(-100, 100)],
     )
-    yield ModbusSensorDescription(
+    eps_voltage = ModbusSensorDescription(
         key="eps_rvolt",
         addresses=[
             ModbusAddressesSpec(input=[11015], models=Inv.H1_G1 | Inv.KH_PRE119),
@@ -682,7 +682,13 @@ def _h1_current_voltage_power_entities() -> Iterable[EntityFactory]:
         signed=False,
         validate=[Range(0, 300)],
     )
-    yield ModbusSensorDescription(
+    yield eps_voltage
+    yield replace(
+        eps_voltage,
+        addresses=[ModbusAddressesSpec(holding=[31010], models=Inv.P100)],
+        entity_registry_enabled_default=True,
+    )
+    eps_current = ModbusSensorDescription(
         key="eps_rcurrent",
         addresses=[
             ModbusAddressesSpec(input=[11016], models=Inv.H1_G1 | Inv.KH_PRE119),
@@ -698,6 +704,12 @@ def _h1_current_voltage_power_entities() -> Iterable[EntityFactory]:
         scale=0.1,
         round_to=1,
         validate=[Range(0, 100)],
+    )
+    yield eps_current
+    yield replace(
+        eps_current,
+        addresses=[ModbusAddressesSpec(holding=[31011], models=Inv.P100)],
+        entity_registry_enabled_default=True,
     )
     yield ModbusSensorDescription(
         key="eps_rpower",
@@ -1589,7 +1601,7 @@ def _inverter_entities() -> Iterable[EntityFactory]:
         signed=False,
         validate=[Range(0, 70)],
     )
-    yield ModbusSensorDescription(
+    eps_frequency = ModbusSensorDescription(
         key="eps_frequency",
         addresses=[
             ModbusAddressesSpec(input=[11020], models=Inv.H1_G1 | Inv.KH_PRE119),
@@ -1609,13 +1621,19 @@ def _inverter_entities() -> Iterable[EntityFactory]:
         signed=False,
         validate=[Range(0, 60)],
     )
+    yield eps_frequency
+    yield replace(
+        eps_frequency,
+        addresses=[ModbusAddressesSpec(holding=[31013], models=Inv.P100)],
+        entity_registry_enabled_default=True,
+    )
     yield ModbusSensorDescription(
         key="invtemp",
         addresses=[
             ModbusAddressesSpec(input=[11024], models=Inv.H1_G1 | Inv.KH_PRE119),
             ModbusAddressesSpec(input=[5989], models=Inv.H1_US),
             ModbusAddressesSpec(
-                holding=[31018], models=Inv.H1_G1 | Inv.H1_LAN | Inv.H1_G2_SET | Inv.KH_PRE133 | Inv.KH_133
+                holding=[31018], models=Inv.P100 | Inv.H1_G1 | Inv.H1_LAN | Inv.H1_G2_SET | Inv.KH_PRE133 | Inv.KH_133
             ),
             ModbusAddressesSpec(holding=[31032], models=Inv.H3_SET),
             ModbusAddressesSpec(holding=[39141], models=Inv.H3_PRO_SET | Inv.H3_SMART | Inv.EVO),
@@ -1634,7 +1652,7 @@ def _inverter_entities() -> Iterable[EntityFactory]:
             ModbusAddressesSpec(input=[11025], models=Inv.H1_G1 | Inv.KH_PRE119),
             ModbusAddressesSpec(input=[5244], models=Inv.H1_US),
             ModbusAddressesSpec(
-                holding=[31019], models=Inv.H1_G1 | Inv.H1_LAN | Inv.H1_G2_SET | Inv.KH_PRE133 | Inv.KH_133
+                holding=[31019], models=Inv.P100 | Inv.H1_G1 | Inv.H1_LAN | Inv.H1_G2_SET | Inv.KH_PRE133 | Inv.KH_133
             ),
             ModbusAddressesSpec(holding=[31033], models=Inv.H3_SET),
             ModbusAddressesSpec(holding=[39142], models=Inv.EVO),
@@ -2690,12 +2708,12 @@ def _bms_entities() -> Iterable[EntityFactory]:
         ],
         bms_cell_mv_high=[
             ModbusAddressesSpec(input=[11045], models=Inv.H1_G1 | Inv.KH_PRE119),
-            ModbusAddressesSpec(holding=[37619], models=Inv.H1_G2_144 | Inv.KH_133),
+            ModbusAddressesSpec(holding=[37619], models=Inv.P100 | Inv.H1_G2_144 | Inv.KH_133),
             ModbusAddressesSpec(holding=[31134], models=Inv.H3_180),
         ],
         bms_cell_mv_low=[
             ModbusAddressesSpec(input=[11046], models=Inv.H1_G1 | Inv.KH_PRE119),
-            ModbusAddressesSpec(holding=[37620], models=Inv.H1_G2_144 | Inv.KH_133),
+            ModbusAddressesSpec(holding=[37620], models=Inv.P100 | Inv.H1_G2_144 | Inv.KH_133),
             ModbusAddressesSpec(holding=[31135], models=Inv.H3_180),
         ],
         bms_kwh_remaining=[
@@ -2939,7 +2957,7 @@ def _configuration_entities() -> Iterable[EntityFactory]:
                 holding=[41009],
                 models=Inv.H1_G1 | Inv.H1_G2_SET | Inv.H3_SET & ~Inv.AIO_H3_PRE101 | Inv.KH_PRE133 | Inv.KH_133,
             ),
-            ModbusAddressesSpec(holding=[46609], models=Inv.H3_PRO_SET | Inv.H3_SMART | Inv.EVO),
+            ModbusAddressesSpec(holding=[46609], models=Inv.P100 | Inv.H3_PRO_SET | Inv.H3_SMART | Inv.EVO),
         ],
         name="Min SoC",
         device_class=SensorDeviceClass.BATTERY,
@@ -2978,7 +2996,7 @@ def _configuration_entities() -> Iterable[EntityFactory]:
                 holding=[41010],
                 models=Inv.H1_G1 | Inv.H1_G2_SET | Inv.H3_SET & ~Inv.AIO_H3_PRE101 | Inv.KH_PRE133 | Inv.KH_133,
             ),
-            ModbusAddressesSpec(holding=[46610], models=Inv.H3_PRO_SET | Inv.H3_SMART | Inv.EVO),
+            ModbusAddressesSpec(holding=[46610], models=Inv.P100 | Inv.H3_PRO_SET | Inv.H3_SMART | Inv.EVO),
         ],
         name="Max SoC",
         device_class=SensorDeviceClass.BATTERY,
@@ -3017,7 +3035,7 @@ def _configuration_entities() -> Iterable[EntityFactory]:
                 holding=[41011],
                 models=Inv.H1_G1 | Inv.H1_G2_SET | Inv.H3_SET & ~Inv.AIO_H3_PRE101 | Inv.KH_PRE133 | Inv.KH_133,
             ),
-            ModbusAddressesSpec(holding=[46611], models=Inv.H3_PRO_SET | Inv.H3_SMART | Inv.EVO),
+            ModbusAddressesSpec(holding=[46611], models=Inv.P100 | Inv.H3_PRO_SET | Inv.H3_SMART | Inv.EVO),
         ],
         name="Min SoC (On Grid)",
         device_class=SensorDeviceClass.BATTERY,

@@ -128,3 +128,18 @@ def test_p100_battery_power_direction() -> None:
             if sensor.post_process is not None:
                 value = sensor.post_process(value)
             assert value == pytest.approx(expected)
+
+
+def test_p100_soc_limits_are_read_only() -> None:
+    limits = {"min_soc": 46609, "max_soc": 46610, "min_soc_on_grid": 46611}
+    seen = set()
+    for factory in ENTITIES:
+        description = factory.serialize(Inv.P100, RegisterType.HOLDING)
+        if description is None:
+            continue
+        assert factory.entity_type is SensorEntity
+        key = description["key"]
+        if key in limits:
+            assert description["addresses"] == [limits[key]]
+            seen.add(key)
+    assert seen == set(limits)

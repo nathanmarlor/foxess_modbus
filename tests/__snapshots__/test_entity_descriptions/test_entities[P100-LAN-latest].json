@@ -1,6 +1,16 @@
 [
   {
     "addresses": [
+      31019
+    ],
+    "key": "ambtemp",
+    "name": "Ambient Temp",
+    "scale": 0.1,
+    "signed": true,
+    "type": "sensor"
+  },
+  {
+    "addresses": [
       37610
     ],
     "key": "bat_current",
@@ -74,6 +84,26 @@
   },
   {
     "addresses": [
+      37619
+    ],
+    "key": "bms_cell_mv_high",
+    "name": "BMS Cell mV High",
+    "scale": null,
+    "signed": false,
+    "type": "sensor"
+  },
+  {
+    "addresses": [
+      37620
+    ],
+    "key": "bms_cell_mv_low",
+    "name": "BMS Cell mV Low",
+    "scale": null,
+    "signed": false,
+    "type": "sensor"
+  },
+  {
+    "addresses": [
       37617
     ],
     "key": "bms_cell_temp_high",
@@ -90,6 +120,36 @@
     "name": "BMS Cell Temp Low",
     "scale": 0.1,
     "signed": true,
+    "type": "sensor"
+  },
+  {
+    "addresses": [
+      31013
+    ],
+    "key": "eps_frequency",
+    "name": "EPS Frequency",
+    "scale": 0.01,
+    "signed": false,
+    "type": "sensor"
+  },
+  {
+    "addresses": [
+      31011
+    ],
+    "key": "eps_rcurrent",
+    "name": "EPS Current",
+    "scale": 0.1,
+    "signed": true,
+    "type": "sensor"
+  },
+  {
+    "addresses": [
+      31010
+    ],
+    "key": "eps_rvolt",
+    "name": "EPS Voltage",
+    "scale": 0.1,
+    "signed": false,
     "type": "sensor"
   },
   {
@@ -203,6 +263,16 @@
   },
   {
     "addresses": [
+      31018
+    ],
+    "key": "invtemp",
+    "name": "Inverter Temp",
+    "scale": 0.1,
+    "signed": true,
+    "type": "sensor"
+  },
+  {
+    "addresses": [
       39632,
       39631
     ],
@@ -250,6 +320,36 @@
     "is_hex": true,
     "key": "master_version",
     "name": "Version: Master",
+    "type": "sensor"
+  },
+  {
+    "addresses": [
+      46610
+    ],
+    "key": "max_soc",
+    "name": "Max SoC",
+    "scale": null,
+    "signed": true,
+    "type": "sensor"
+  },
+  {
+    "addresses": [
+      46609
+    ],
+    "key": "min_soc",
+    "name": "Min SoC",
+    "scale": null,
+    "signed": true,
+    "type": "sensor"
+  },
+  {
+    "addresses": [
+      46611
+    ],
+    "key": "min_soc_on_grid",
+    "name": "Min SoC (On Grid)",
+    "scale": null,
+    "signed": true,
     "type": "sensor"
   },
   {
