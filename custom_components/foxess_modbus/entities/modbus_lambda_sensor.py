@@ -2,16 +2,20 @@
 
 import logging
 from dataclasses import dataclass
+from math import isfinite
 from typing import Any
 from typing import Callable
 
+from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.components.sensor import SensorEntity
 from homeassistant.components.sensor import SensorEntityDescription
+from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT
 from homeassistant.const import Platform
 from homeassistant.core import Event
 from homeassistant.core import EventStateChangedData
 from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.event import async_track_state_change_event
+from homeassistant.util.unit_conversion import PowerConverter
 
 from ..common.entity_controller import EntityController
 from ..common.types import Inv
@@ -119,8 +123,18 @@ class ModbusLambdaSensor(ModbusEntityMixin, SensorEntity):
                 break
             try:
                 float_value = float(str_value)
+                # HA states use the display unit selected for each string.
+                if self.entity_description.device_class == SensorDeviceClass.POWER:
+                    unit = state.attributes.get(ATTR_UNIT_OF_MEASUREMENT)
+                    if not isinstance(unit, str) or unit not in PowerConverter.VALID_UNITS:
+                        success = False
+                        break
+                    float_value = PowerConverter.convert(float_value, unit, self.native_unit_of_measurement)
+                if not isfinite(float_value):
+                    success = False
+                    break
                 inputs.append(float_value)
-            except ValueError:
+            except (TypeError, ValueError):
                 success = False
                 break
 

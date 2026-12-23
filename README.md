@@ -13,6 +13,8 @@ A Home Assistant custom component which communicates with FoxESS H-series invert
 This means that you're not reliant on FoxESS's cloud infrastructure, so HA keeps working when the cloud goes down.
 You can also read solar production etc in real-time, rather than once every 5 minutes.
 
+Total PV Power converts each string to kW before adding it. Changing the display unit of one string to W does not change the total.
+
 Depending on your inverter model, you can also set charge periods, work mode, min/max SoC.
 See [Supported Features](https://github.com/nathanmarlor/foxess_modbus/wiki/Supported-Features).
 
