@@ -68,6 +68,7 @@ class ModbusClient:
         self._hass = hass
         self._config = config
         self._lock = asyncio.Lock()
+        self._closed = False
         self._protocol = protocol
 
         client = _CLIENTS[protocol]
@@ -100,6 +101,7 @@ class ModbusClient:
     async def close(self) -> None:
         """Close connection"""
         _LOGGER.debug("Closing connection to modbus on %s", self)
+        self._closed = True
         await self._async_pymodbus_call(self._client.close, auto_connect=False)
 
     async def read_registers(
@@ -213,6 +215,8 @@ class ModbusClient:
             return call(*args)
 
         async with self._lock:
+            if self._closed and auto_connect:
+                raise RuntimeError("Modbus client has been unloaded")
             result = await self._hass.async_add_executor_job(_call)
             # This seems to be required for serial devices, otherwise subsequent reads fail
             # The HA modbus integration does the same

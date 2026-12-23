@@ -41,6 +41,8 @@ See the documentation for details.
 
 **[See the wiki](https://github.com/nathanmarlor/foxess_modbus/wiki) for how-to articles and FAQs.**
 
+When the integration unloads, queued Modbus requests on the old connection are rejected. An operation already running can finish.
+
 ## Installation
 
 [![Quick installation link](https://my.home-assistant.io/badges/hacs_repository.svg)][my-hacs]
