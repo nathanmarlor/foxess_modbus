@@ -48,13 +48,17 @@ class ModbusIntegrationSensorDescription(SensorEntityDescription, EntityFactory)
     def depends_on_other_entities(self) -> bool:
         return True
 
+    def supports_profile(self, inverter_model: Inv, register_type: RegisterType) -> bool:
+        """Check support before the controller is created during setup."""
+        return self._supports_inverter_model(self.models, inverter_model, register_type)
+
     def create_entity_if_supported(
         self,
         controller: EntityController,
         inverter_model: Inv,
         register_type: RegisterType,
     ) -> Entity | None:
-        if not self._supports_inverter_model(self.models, inverter_model, register_type):
+        if not self.supports_profile(inverter_model, register_type):
             return None
 
         source_entity = get_entity_id(controller, Platform.SENSOR, self.source_entity)

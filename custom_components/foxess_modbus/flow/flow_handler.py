@@ -25,9 +25,12 @@ from ..const import CONFIG_ENTRY_TITLE
 from ..const import CONFIG_SAVE_TIME
 from ..const import DOMAIN
 from ..const import INVERTERS
+from ..entities.entity_descriptions import ENTITIES
+from ..entities.modbus_integration_sensor import ModbusIntegrationSensorDescription
 from ..inverter_adapters import ADAPTERS
 from ..inverter_adapters import InverterAdapter
 from ..inverter_adapters import InverterAdapterType
+from ..inverter_profiles import inverter_connection_type_profile_from_config
 from .adapter_flow_segment import AdapterFlowSegment
 from .flow_handler_mixin import FlowHandlerMixin
 from .inverter_data import InverterData
@@ -250,26 +253,29 @@ class FlowHandler(FlowHandlerMixin, config_entries.ConfigFlow, domain=DOMAIN):
             return f"sensor.{name}_" if name else "sensor."
 
         energy_prefs = EnergyPreferencesUpdate(energy_sources=[])  # type: ignore
-        for entity_id_prefix in entity_id_prefixes:
-            name_prefix = _prefix_name(entity_id_prefix)
-            energy_prefs["energy_sources"].extend(
-                [
-                    SolarSourceType(
-                        type="solar",
-                        stat_energy_from=f"{name_prefix}pv1_energy_total",
-                        config_entry_solar_forecast=None,
-                    ),
-                    SolarSourceType(
-                        type="solar",
-                        stat_energy_from=f"{name_prefix}pv2_energy_total",
-                        config_entry_solar_forecast=None,
-                    ),
-                    BatterySourceType(
-                        type="battery",
-                        stat_energy_to=f"{name_prefix}battery_charge_total",
-                        stat_energy_from=f"{name_prefix}battery_discharge_total",
-                    ),
-                ]
+        for inverter in self._all_inverters:
+            name_prefix = _prefix_name(inverter.entity_id_prefix)
+            profile = inverter_connection_type_profile_from_config(self._inverter_data_to_dict(inverter))
+            model = profile.get_inv_for_version(None)
+            for entity in ENTITIES:
+                if (
+                    isinstance(entity, ModbusIntegrationSensorDescription)
+                    and re.fullmatch(r"pv[0-9]+_energy_total", entity.key)
+                    and entity.supports_profile(model, profile.register_type)
+                ):
+                    energy_prefs["energy_sources"].append(
+                        SolarSourceType(
+                            type="solar",
+                            stat_energy_from=f"{name_prefix}{entity.key}",
+                            config_entry_solar_forecast=None,
+                        )
+                    )
+            energy_prefs["energy_sources"].append(
+                BatterySourceType(
+                    type="battery",
+                    stat_energy_to=f"{name_prefix}battery_charge_total",
+                    stat_energy_from=f"{name_prefix}battery_discharge_total",
+                )
             )
 
         grid_source = GridSourceType(type="grid", flow_from=[], flow_to=[], cost_adjustment_day=0.0)
