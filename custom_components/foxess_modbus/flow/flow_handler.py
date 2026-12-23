@@ -293,7 +293,33 @@ class FlowHandler(FlowHandlerMixin, config_entries.ConfigFlow, domain=DOMAIN):
             )
         energy_prefs["energy_sources"].append(grid_source)
 
-        await manager.async_update(energy_prefs)
+        existing = manager.data["energy_sources"] if manager.data else []
+        solar_ids = {source["stat_energy_from"] for source in existing if source["type"] == "solar"}
+        merged = list(existing)
+        for candidate in energy_prefs["energy_sources"]:
+            if candidate["type"] == "grid":
+                if any(source["type"] == "grid" for source in existing):
+                    continue
+            elif candidate["type"] == "solar":
+                sensor_id = candidate["stat_energy_from"]
+                total_id = re.sub(r"pv[0-9]+_energy_total$", "solar_energy_total", sensor_id)
+                if sensor_id in solar_ids or total_id in solar_ids:
+                    continue
+                solar_ids.add(sensor_id)
+            elif any(
+                source["type"] == candidate["type"]
+                and any(
+                    candidate.get(key) and source.get(key) == candidate.get(key)
+                    for key in ("stat_energy_from", "stat_energy_to")
+                )
+                for source in merged
+            ):
+                continue
+            merged.append(candidate)
+
+        if len(merged) != len(existing):
+            energy_prefs["energy_sources"] = merged
+            await manager.async_update(energy_prefs)
 
     @staticmethod
     @callback

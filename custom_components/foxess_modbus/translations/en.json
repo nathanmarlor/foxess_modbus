@@ -58,7 +58,7 @@
         }
       },
       "energy": {
-        "description": "Warning: this will overwrite any existing settings.\nWe recommend checking the configuration at {energy_link}.",
+        "description": "Existing sources are kept. If you already have a grid meter, no grid meter will be added.\nWe recommend checking the configuration at {energy_link}.",
         "data": {
           "energy_dashboard": "Automatically configure the Energy Dashboard"
         }
