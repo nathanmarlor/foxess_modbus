@@ -45,6 +45,8 @@ See the documentation for details.
 
 [![Quick installation link](https://my.home-assistant.io/badges/hacs_repository.svg)][my-hacs]
 
+Existing FoxESS devices are updated in place to use two-part Home Assistant identifiers. Device IDs, entity IDs and custom names are retained. Setup stops if two devices claim the same inverter.
+
 Migrating from StealthChesnut's HA-FoxESS-Modbus? [Read this](https://github.com/nathanmarlor/foxess_modbus/wiki/Migrating-from-HA-FoxESS-Modbus).
 
 Recommended installation is through [HACS][hacs]:
