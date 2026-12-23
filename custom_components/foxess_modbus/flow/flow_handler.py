@@ -174,12 +174,24 @@ class FlowHandler(FlowHandlerMixin, config_entries.ConfigFlow, domain=DOMAIN):
 
         async def body(user_input: dict[str, Any]) -> ConfigFlowResult:
             if user_input["energy_dashboard"]:
-                await self._setup_energy_dashboard()
+                await self._setup_energy_dashboard(
+                    battery_ids=user_input.get("energy_batteries", []), meter_ids=user_input.get("energy_meters", [])
+                )
             return self.async_create_entry(title=CONFIG_ENTRY_TITLE, data=self._create_entry_data())
 
+        options = [
+            {
+                "value": str(i),
+                "label": inverter.friendly_name or inverter.entity_id_prefix or inverter.inverter_model or str(i + 1),
+            }
+            for i, inverter in enumerate(self._all_inverters)
+        ]
+        devices = selector({"select": {"options": options, "multiple": True}})
         schema = vol.Schema(
             {
                 vol.Required("energy_dashboard", default=False): bool,
+                vol.Optional("energy_batteries", default=list): devices,
+                vol.Optional("energy_meters", default=list): devices,
             }
         )
 
@@ -239,7 +251,7 @@ class FlowHandler(FlowHandlerMixin, config_entries.ConfigFlow, domain=DOMAIN):
             description_placeholders=description_placeholders,
         )
 
-    async def _setup_energy_dashboard(self) -> None:
+    async def _setup_energy_dashboard(self, *, battery_ids: list[str], meter_ids: list[str]) -> None:
         """Setup Energy Dashboard"""
 
         manager = await data.async_get_manager(self.hass)
@@ -264,17 +276,22 @@ class FlowHandler(FlowHandlerMixin, config_entries.ConfigFlow, domain=DOMAIN):
                         stat_energy_from=f"{name_prefix}pv2_energy_total",
                         config_entry_solar_forecast=None,
                     ),
-                    BatterySourceType(
-                        type="battery",
-                        stat_energy_to=f"{name_prefix}battery_charge_total",
-                        stat_energy_from=f"{name_prefix}battery_discharge_total",
-                    ),
                 ]
             )
 
         grid_source = GridSourceType(type="grid", flow_from=[], flow_to=[], cost_adjustment_day=0.0)
-        for entity_id_prefix in entity_id_prefixes:
+        for index, entity_id_prefix in enumerate(entity_id_prefixes):
             name_prefix = _prefix_name(entity_id_prefix)
+            if str(index) in battery_ids:
+                energy_prefs["energy_sources"].append(
+                    BatterySourceType(
+                        type="battery",
+                        stat_energy_to=f"{name_prefix}battery_charge_total",
+                        stat_energy_from=f"{name_prefix}battery_discharge_total",
+                    )
+                )
+            if str(index) not in meter_ids:
+                continue
             grid_source["flow_from"].append(
                 FlowFromGridSourceType(
                     stat_energy_from=f"{name_prefix}grid_consumption_energy_total",
@@ -291,7 +308,8 @@ class FlowHandler(FlowHandlerMixin, config_entries.ConfigFlow, domain=DOMAIN):
                     number_energy_price=None,
                 )
             )
-        energy_prefs["energy_sources"].append(grid_source)
+        if grid_source["flow_from"]:
+            energy_prefs["energy_sources"].append(grid_source)
 
         await manager.async_update(energy_prefs)
 
