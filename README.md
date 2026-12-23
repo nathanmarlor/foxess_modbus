@@ -58,6 +58,8 @@ Recommended installation is through [HACS][hacs]:
 4. Search for and select 'FoxESS - Modbus' (If the integration is not found, empty your browser cache and reload the page)
 5. Proceed with the configuration
 
+Energy Dashboard setup adds the PV strings supported by each inverter profile. Remove unused strings in Home Assistant if some inputs are disconnected.
+
 ## Usage
 
 1. Navigate to Settings -> Devices & Services to find:
