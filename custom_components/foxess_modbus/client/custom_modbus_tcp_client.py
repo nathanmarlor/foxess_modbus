@@ -2,6 +2,7 @@ import logging
 import select
 import socket
 import time
+from math import ceil
 from typing import Any
 from typing import cast
 
@@ -60,48 +61,34 @@ class CustomModbusTcpClient(ModbusTcpClient):
 
         data: list[bytes] = []
         data_length = 0
-        time_ = time.time()
-        end = time_ + timeout
+        started = time.monotonic()
+        deadline = started + timeout
         poll = select.poll()
-        # We don't need to call poll.unregister, since we're deallocing the poll. register just adds the socket to a
-        # dict owned by the poll object (the underlying syscall has no concept of register/unregister, and just takes an
-        # array of fds to poll). If we hit a disconnection the socket.fileno() becomes -1 anyway, so unregistering will
-        # fail
         poll.register(self.socket, select.POLLIN)
         while recv_size > 0:
-            poll_res = poll.poll(end - time_)
-            # We expect a single-element list if this succeeds, or an empty list if it timed out
-            if len(poll_res) > 0:
-                if (recv_data := self.socket.recv(recv_size)) == b"":
-                    return self._handle_abrupt_socket_close(size, data, time.time() - time_)
-                data.append(recv_data)
-                data_length += len(recv_data)
-            time_ = time.time()
-
-            # If size isn't specified continue to read until timeout expires.
-            if size:
-                recv_size = size - data_length
-
-            # Timeout is reduced also if some data has been received in order
-            # to avoid infinite loops when there isn't an expected response
-            # size and the slave sends noisy data continuously.
-            if time_ > end:
+            # poll takes milliseconds. Use one deadline for all fragments.
+            remaining = deadline - time.monotonic()
+            if remaining <= 0 or not poll.poll(ceil(remaining * 1000)):
                 break
+            try:
+                recv_data = self.socket.recv(recv_size)
+            except BlockingIOError:
+                continue
+            if not recv_data:
+                return self._handle_abrupt_socket_close(size, data, time.monotonic() - started)
+            data.append(recv_data)
+            data_length += len(recv_data)
+            if size is not None:
+                recv_size = size - data_length
 
         return b"".join(data)
 
-    # Replacement of ModbusTcpClient to use poll rather than select, see
-    # https://github.com/nathanmarlor/foxess_modbus/issues/275
     def _check_read_buffer(self) -> bytes | None:
-        """Check read buffer."""
-        time_ = time.time()
-        end = time_ + self.params.timeout
-        data = None
-
-        assert self.socket is not None
+        """Check the socket using the configured timeout in seconds."""
+        if self.socket is None:
+            return None
         poll = select.poll()
         poll.register(self.socket, select.POLLIN)
-        poll_res = poll.poll(end - time_)
-        if len(poll_res) > 0:
-            data = self.socket.recv(1024)
-        return data
+        if poll.poll(ceil(max(0, self.comm_params.timeout_connect) * 1000)):
+            return cast(bytes, self.socket.recv(1024))
+        return None

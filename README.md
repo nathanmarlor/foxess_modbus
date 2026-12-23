@@ -39,6 +39,8 @@ You will need a direct connection to your inverter.
 In most cases, this means buying a modbus to ethernet/USB adapter and wiring this to a port on your inverter.
 See the documentation for details.
 
+For Modbus TCP, all fragments of a response share one receive timeout. A partial response does not restart the timer.
+
 **[See the wiki](https://github.com/nathanmarlor/foxess_modbus/wiki) for how-to articles and FAQs.**
 
 ## Installation
