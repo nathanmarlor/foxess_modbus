@@ -27,6 +27,7 @@ from .common.entity_controller import EntityRemoteControlManager
 from .common.entity_controller import ModbusControllerEntity
 from .common.exceptions import AutoconnectFailedError
 from .common.exceptions import UnsupportedInverterError
+from .common.types import InverterModel
 from .common.types import RegisterPollType
 from .common.types import RegisterType
 from .common.unload_controller import UnloadController
@@ -134,6 +135,10 @@ class ModbusController(EntityController, UnloadController):
         self._hass = hass
         self._update_listeners: set[ModbusControllerEntity] = set()
         self._data: dict[int, RegisterValue] = {}
+        # H3 string sensors need the manager version even if its diagnostic entity is disabled.
+        self._needs_manager = connection_type_profile.inverter_model_profile.model == InverterModel.H3
+        if self._needs_manager:
+            self._data[30018] = RegisterValue(poll_type=RegisterPollType.ON_CONNECTION)
         self._client = client
         self._connection_type_profile = connection_type_profile
         self._inverter_details = inverter_details
@@ -583,12 +588,15 @@ class ModbusController(EntityController, UnloadController):
         # If this was the only entity listening on this address, remove it from self._data
         other_addresses = {address for entity in self._update_listeners for address in entity.addresses}
         for address in listener.addresses:
+            if address == 30018 and self._needs_manager:
+                continue
             if address not in other_addresses and address in self._data:
                 del self._data[address]
 
     def _notify_update(self, changed_addresses: set[int]) -> None:
         """Notify listeners"""
-        for listener in self._update_listeners:
+        # A firmware change can move a sensor to a different register pair.
+        for listener in tuple(self._update_listeners):
             listener.update_callback(changed_addresses)
 
     async def _notify_is_connected_changed(self, is_connected: bool) -> None:
