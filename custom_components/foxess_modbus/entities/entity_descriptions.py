@@ -14,6 +14,7 @@ from custom_components.foxess_modbus.entities.base_validator import BaseValidato
 from ..common.types import Inv
 from ..common.types import RegisterType
 from .charge_period_descriptions import CHARGE_PERIODS
+from .daily_counter import DailyEnergyDescription
 from .entity_factory import EntityFactory
 from .inverter_model_spec import EntitySpec
 from .inverter_model_spec import ModbusAddressesSpec
@@ -1836,7 +1837,7 @@ def _inverter_entities() -> Iterable[EntityFactory]:
     ) -> EntityFactory:
         if validate is None:
             validate = [Range(0, 1000)]
-        return ModbusSensorDescription(
+        return DailyEnergyDescription(
             key="solar_energy_today",
             addresses=addresses,
             name="Solar Generation Today",
@@ -1939,7 +1940,7 @@ def _inverter_entities() -> Iterable[EntityFactory]:
     )
 
     def _battery_charge_today(addresses: list[ModbusAddressesSpec], scale: float) -> EntityFactory:
-        return ModbusSensorDescription(
+        return DailyEnergyDescription(
             key="battery_charge_today",
             addresses=addresses,
             name="Battery Charge Today",
@@ -2029,7 +2030,7 @@ def _inverter_entities() -> Iterable[EntityFactory]:
     )
 
     def _battery_discharge_today(addresses: list[ModbusAddressesSpec], scale: float) -> EntityFactory:
-        return ModbusSensorDescription(
+        return DailyEnergyDescription(
             key="battery_discharge_today",
             addresses=addresses,
             name="Battery Discharge Today",
@@ -2123,7 +2124,7 @@ def _inverter_entities() -> Iterable[EntityFactory]:
     )
 
     def _feed_in_energy_today(addresses: list[ModbusAddressesSpec], scale: float) -> EntityFactory:
-        return ModbusSensorDescription(
+        return DailyEnergyDescription(
             key="feed_in_energy_today",
             addresses=addresses,
             name="Feed-in Today",
@@ -2217,7 +2218,7 @@ def _inverter_entities() -> Iterable[EntityFactory]:
     )
 
     def _grid_consumption_energy_today(addresses: list[ModbusAddressesSpec], scale: float) -> EntityFactory:
-        return ModbusSensorDescription(
+        return DailyEnergyDescription(
             key="grid_consumption_energy_today",
             addresses=addresses,
             name="Grid Consumption Today",
@@ -2285,7 +2286,7 @@ def _inverter_entities() -> Iterable[EntityFactory]:
     )
 
     def _total_yield_today(addresses: list[ModbusAddressesSpec], scale: float) -> EntityFactory:
-        return ModbusSensorDescription(
+        return DailyEnergyDescription(
             key="total_yield_today",
             addresses=addresses,
             name="Yield Today",
@@ -2364,7 +2365,7 @@ def _inverter_entities() -> Iterable[EntityFactory]:
     )
 
     def _input_energy_today(addresses: list[ModbusAddressesSpec], scale: float) -> EntityFactory:
-        return ModbusSensorDescription(
+        return DailyEnergyDescription(
             key="input_energy_today",
             addresses=addresses,
             name="Input Energy Today",
@@ -2455,7 +2456,7 @@ def _inverter_entities() -> Iterable[EntityFactory]:
     )
 
     def _load_energy_today(addresses: list[ModbusAddressesSpec], scale: float) -> EntityFactory:
-        return ModbusSensorDescription(
+        return DailyEnergyDescription(
             key="load_energy_today",
             addresses=addresses,
             name="Load Energy Today",
