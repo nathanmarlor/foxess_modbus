@@ -15,6 +15,7 @@ from ..common.types import Inv
 from ..common.types import RegisterType
 from .charge_period_descriptions import CHARGE_PERIODS
 from .entity_factory import EntityFactory
+from .h3_pv_sensor import PVDescription
 from .inverter_model_spec import EntitySpec
 from .inverter_model_spec import ModbusAddressesSpec
 from .inverter_model_spec import ModbusAddressSpec
@@ -137,7 +138,7 @@ def _version_entities() -> Iterable[EntityFactory]:
 
 def _pv_entities() -> Iterable[EntityFactory]:
     def _pv_voltage(key: str, addresses: list[ModbusAddressesSpec], name: str) -> EntityFactory:
-        return ModbusSensorDescription(
+        return PVDescription(
             key=key,
             addresses=addresses,
             name=name,
@@ -150,7 +151,7 @@ def _pv_entities() -> Iterable[EntityFactory]:
         )
 
     def _pv_current(key: str, addresses: list[ModbusAddressesSpec], name: str, scale: float) -> EntityFactory:
-        return ModbusSensorDescription(
+        return PVDescription(
             key=key,
             addresses=addresses,
             name=name,
@@ -165,7 +166,7 @@ def _pv_entities() -> Iterable[EntityFactory]:
         )
 
     def _pv_power(key: str, addresses: list[ModbusAddressesSpec], name: str) -> EntityFactory:
-        return ModbusSensorDescription(
+        return PVDescription(
             key=key,
             addresses=addresses,
             name=name,
