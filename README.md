@@ -58,6 +58,8 @@ Recommended installation is through [HACS][hacs]:
 4. Search for and select 'FoxESS - Modbus' (If the integration is not found, empty your browser cache and reload the page)
 5. Proceed with the configuration
 
+For two H3, H3 Smart or H3 Pro inverters connected in parallel, select either inverter in Configure and open Parallel system (preview). Select the shared meter master and enter each battery capacity in kWh. Use 0 for a unit without a battery. Leave the master set to None for independent installations.
+
 ## Usage
 
 1. Navigate to Settings -> Devices & Services to find:

@@ -92,11 +92,21 @@
           "inverter": ""
         }
       },
+      "parallel_site": {
+        "title": "Parallel system (preview)",
+        "description": "Only for a parallel pair with one shared meter. Choose the inverter connected to that meter or select None to disable pairing. Enter 0 for an inverter without a battery. First inverter — {first}. Second inverter — {second}.",
+        "data": {
+          "master": "Shared meter master",
+          "first_kwh": "First inverter battery capacity (kWh)",
+          "second_kwh": "Second inverter battery capacity (kWh)"
+        }
+      },
       "inverter_options_category": {
         "menu_options": {
           "select_adapter_type": "Network settings",
           "version_settings": "Version settings",
-          "inverter_advanced_options": "Advanced settings"
+          "inverter_advanced_options": "Advanced settings",
+          "parallel_site": "Parallel system (preview)"
         }
       },
       "select_adapter_type": {
