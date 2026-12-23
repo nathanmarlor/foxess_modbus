@@ -12,6 +12,9 @@ from homeassistant.helpers import config_validation as cv
 from ..const import DOMAIN
 from ..modbus_controller import ModbusController
 from ..vendor.pymodbus import ModbusIOException
+from .register_validation import register_address
+from .register_validation import register_values
+from .register_validation import validate_span
 from .utils import get_controller_from_friendly_name_or_device_id
 
 _LOGGER: logging.Logger = logging.getLogger(__package__)
@@ -30,9 +33,10 @@ _WRITE_SCHEMA = vol.Schema(
             # Let the value to this be omitted, instead of forcing them to specify ''
             vol.Optional("inverter", description="Inverter"): vol.Any(cv.string, None),
             vol.Optional("friendly_name", description="Friendly Name"): cv.string,
-            vol.Required("start_address", description="Start Address"): cv.positive_int,
-            vol.Required("values", description="Values"): cv.string,
+            vol.Required("start_address", description="Start Address"): register_address,
+            vol.Required("values", description="Values"): register_values,
         },
+        validate_span,
         _must_specify_either_interver_or_friendly_name,
     )
 )
@@ -67,7 +71,7 @@ async def _write_service(
 
     try:
         start_address = service_data.data["start_address"]
-        values = service_data.data["values"].split(",")
+        values = service_data.data["values"]
         await controller.write_registers(start_address, values)
     except ModbusIOException as ex:
         _LOGGER.warning(ex, exc_info=True)

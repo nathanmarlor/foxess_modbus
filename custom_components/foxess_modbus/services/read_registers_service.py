@@ -11,6 +11,9 @@ from homeassistant.helpers import config_validation as cv
 from ..common.types import RegisterType
 from ..const import DOMAIN
 from ..modbus_controller import ModbusController
+from .register_validation import register_address
+from .register_validation import register_count
+from .register_validation import validate_span
 from .utils import get_controller_from_friendly_name_or_device_id
 
 _LOGGER: logging.Logger = logging.getLogger(__package__)
@@ -20,10 +23,11 @@ _READ_SCHEMA = vol.Schema(
         {
             # Let the value to this be omitted, instead of forcing them to specify ''
             vol.Required("inverter", description="Inverter"): vol.Any(cv.string, None),
-            vol.Required("start_address", description="Start Address"): cv.positive_int,
-            vol.Required("count", description="Values"): cv.positive_int,
+            vol.Required("start_address", description="Start Address"): register_address,
+            vol.Required("count", description="Values"): register_count,
             vol.Required("type", description="Type of register to read"): vol.In(["input", "holding"]),
         },
+        validate_span,
     )
 )
 
