@@ -68,6 +68,8 @@ Recommended installation is through [HACS][hacs]:
 
 ![Example](images/example.png)
 
+Daily energy sensors ignore zero after a positive reading on the same local day. If yesterday's value persists past midnight, the sensor shows unknown until the counter changes.
+
 ## Charge Periods
 
 If your inverter supports setting charge periods, you can use install the [Charge Periods lovelace card](https://github.com/nathanmarlor/foxess_modbus_charge_period_card):
