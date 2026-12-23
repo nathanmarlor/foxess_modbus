@@ -58,6 +58,8 @@ Recommended installation is through [HACS][hacs]:
 4. Search for and select 'FoxESS - Modbus' (If the integration is not found, empty your browser cache and reload the page)
 5. Proceed with the configuration
 
+Saving integration options reloads the config entry through Home Assistant. If a platform cannot unload, the integration keeps its existing clients and controllers.
+
 ## Usage
 
 1. Navigate to Settings -> Devices & Services to find:
