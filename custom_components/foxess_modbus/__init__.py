@@ -40,6 +40,8 @@ from .const import STARTUP_MESSAGE
 from .const import TCP
 from .const import UDP
 from .const import UNIQUE_ID_PREFIX
+from .energy import migrate_legacy_grid_sources
+from .energy import uses_unified_grid_source
 from .inverter_adapters import ADAPTERS
 from .inverter_profiles import inverter_connection_type_profile_from_config
 from .modbus_controller import ModbusController
@@ -245,6 +247,21 @@ async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry) ->
                 inverter[ENTITY_ID_PREFIX] = slugify(inverter[ENTITY_ID_PREFIX], separator="_").rstrip("_")
 
         version = 7
+
+    if version == 7:
+        # Home Assistant 2026.3 replaced the legacy grid source format (flow_from/flow_to arrays)
+        # with one grid source per connection. Older versions wrote the legacy format directly to
+        # the energy manager, which bypasses Home Assistant's own storage migration.
+        if uses_unified_grid_source():
+            energy_manager = await async_get_manager(hass)
+            if energy_manager.data is not None:
+                migrated_sources = migrate_legacy_grid_sources(energy_manager.data.get("energy_sources", []))
+                if migrated_sources is not None:
+                    energy_data = copy.deepcopy(energy_manager.data)
+                    energy_data["energy_sources"] = migrated_sources
+                    await energy_manager.async_update(energy_data)
+
+        version = 8
 
     _LOGGER.info("Migration from version %s to version %s successful", config_entry.version, version)
     hass.config_entries.async_update_entry(entry=config_entry, data=data, options=new_options, version=version)
