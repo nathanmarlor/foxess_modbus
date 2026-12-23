@@ -131,9 +131,12 @@ class ModbusController(EntityController, UnloadController):
         slave: int,
         poll_rate: int,
         max_read: int,
+        *,
+        entry_id: str | None = None,
     ) -> None:
         """Init"""
         self._hass = hass
+        self._entry_id = entry_id
         self._update_listeners: set[ModbusControllerEntity] = set()
         self._data: dict[int, RegisterValue] = {}
         self._client = client
@@ -292,12 +295,19 @@ class ModbusController(EntityController, UnloadController):
 
     async def _refresh(self, _time: datetime) -> None:
         """Refresh modbus data"""
-        # Match ModbusEntityMixin.device_info. Two inverters may share a config entry.
-        details = self.inverter_details
-        identifier = (DOMAIN, details[INVERTER_MODEL], details[INVERTER_CONN], details[FRIENDLY_NAME])
-        device = device_registry.async_get(self._hass).async_get_device(identifiers={identifier})  # type: ignore[arg-type]
-        if device is not None and device.disabled_by is not None:
-            return
+        if self._entry_id is not None:
+            details = self.inverter_details
+            # Match both the original device_info tuple and migrated two-part identifiers.
+            legacy = (DOMAIN, details[INVERTER_MODEL], details[INVERTER_CONN], details[FRIENDLY_NAME])
+            modern = (DOMAIN, details.get("_device_key"))
+            devices = device_registry.async_entries_for_config_entry(
+                device_registry.async_get(self._hass), self._entry_id
+            )
+            if any(
+                device.disabled_by is not None and any(tuple(key) in (legacy, modern) for key in device.identifiers)
+                for device in devices
+            ):
+                return
 
         # Make sure that we don't do two refreshes at the same time, if one is too slow
         with _acquire_nonblocking(self._refresh_lock) as acquired:
