@@ -8,6 +8,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.core import ServiceCall
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.service import async_register_admin_service
 
 from ..const import DOMAIN
 from ..modbus_controller import ModbusController
@@ -44,7 +45,8 @@ def register(hass: HomeAssistant, controllers: list[ModbusController]) -> None:
     async def _callback(service_data: ServiceCall) -> None:
         await hass.loop.create_task(_write_service(controllers, service_data, hass))
 
-    hass.services.async_register(
+    async_register_admin_service(
+        hass,
         DOMAIN,
         "write_registers",
         _callback,

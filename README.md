@@ -76,6 +76,8 @@ If your inverter supports setting charge periods, you can use install the [Charg
 
 ## Services
 
+User calls to `foxess_modbus.read_registers` and `foxess_modbus.write_registers` require a Home Assistant administrator. Calls without a user context follow Home Assistant’s admin action rules.
+
 ### Write Service
 
 A service to write any modbus address is available, similar to the native Home Assistant service. To use a service, navigate to Developer Tools -> Services and select it from the drop-down.

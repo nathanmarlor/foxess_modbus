@@ -7,6 +7,7 @@ from homeassistant.core import ServiceCall
 from homeassistant.core import ServiceResponse
 from homeassistant.core import SupportsResponse
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.service import async_register_admin_service
 
 from ..common.types import RegisterType
 from ..const import DOMAIN
@@ -34,7 +35,8 @@ def register(hass: HomeAssistant, controllers: list[ModbusController]) -> None:
     async def _callback(service_data: ServiceCall) -> ServiceResponse:
         return await hass.async_create_task(_read_service(controllers, service_data, hass))
 
-    hass.services.async_register(
+    async_register_admin_service(
+        hass,
         DOMAIN,
         "read_registers",
         _callback,
