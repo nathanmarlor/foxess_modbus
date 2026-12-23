@@ -6,11 +6,15 @@ from homeassistant import config_entries
 from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.helpers.selector import selector
 
+from ..common.types import InverterModel
 from ..const import ADAPTER_ID
 from ..const import CONFIG_ENTRY_TITLE
+from ..const import HOST
+from ..const import INVERTER_BASE
 from ..const import INVERTER_VERSION
 from ..const import INVERTERS
 from ..const import MAX_READ
+from ..const import MODBUS_SLAVE
 from ..const import MODBUS_TYPE
 from ..const import POLL_RATE
 from ..const import ROUND_SENSOR_VALUES
@@ -78,8 +82,54 @@ class OptionsHandler(FlowHandlerMixin, config_entries.OptionsFlow):
         if len(versions) > 1:
             options.append("version_settings")
         options.append("inverter_advanced_options")
+        if self._parallel_pair():
+            options.append("parallel_site")
 
         return self.async_show_menu(step_id="inverter_options_category", menu_options=options)
+
+    def _parallel_pair(self) -> dict[str, dict[str, Any]]:
+        inverters = self._combined_config_for_all_inverters()
+        supported = {InverterModel.H3, InverterModel.H3_SMART, InverterModel.H3_PRO}
+        if len(inverters) != 2 or any(item[INVERTER_BASE] not in supported for item in inverters.values()):
+            return {}
+        if len({(item[HOST], item[MODBUS_SLAVE]) for item in inverters.values()}) != 2:
+            return {}
+        return inverters
+
+    async def async_step_parallel_site(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Only pair two inverters after the user identifies their shared meter."""
+        pair = self._parallel_pair()
+        if not pair:
+            return await self.async_step_init()
+        first, second = sorted(pair)
+        current = self._config.options.get("parallel_site", {})
+        capacities = current.get("capacities", {})
+        if set(capacities) != set(pair) or current.get("master") not in pair:
+            current, capacities = {}, {}
+        if user_input is not None:
+            options = dict(self._config.options)
+            if user_input["master"] == "none":
+                options.pop("parallel_site", None)
+            else:
+                options["parallel_site"] = {
+                    "master": user_input["master"],
+                    "capacities": {first: user_input["first_kwh"], second: user_input["second_kwh"]},
+                }
+            return self.async_create_entry(title=CONFIG_ENTRY_TITLE, data=options)
+
+        labels = {key: self._create_label_for_inverter(pair[key]) for key in (first, second)}
+        capacity = vol.All(vol.Coerce(float), vol.Range(min=0, max=1000))
+        return self.async_show_form(
+            step_id="parallel_site",
+            description_placeholders={"first": labels[first], "second": labels[second]},
+            data_schema=vol.Schema(
+                {
+                    vol.Required("master", default=current.get("master", "none")): vol.In({"none": "None", **labels}),
+                    vol.Required("first_kwh", default=capacities.get(first, 0)): capacity,
+                    vol.Required("second_kwh", default=capacities.get(second, 0)): capacity,
+                }
+            ),
+        )
 
     async def async_step_select_adapter_type(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         async def adapter_segment_complete() -> ConfigFlowResult:
