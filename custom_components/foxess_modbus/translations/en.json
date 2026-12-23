@@ -60,7 +60,9 @@
       "energy": {
         "description": "Warning: this will overwrite any existing settings.\nWe recommend checking the configuration at {energy_link}.",
         "data": {
-          "energy_dashboard": "Automatically configure the Energy Dashboard"
+          "energy_dashboard": "Automatically configure the Energy Dashboard",
+          "energy_batteries": "Inverters with batteries (leave empty for none)",
+          "energy_meters": "Inverters with grid meters (select only the master for a shared meter)"
         }
       }
     },
