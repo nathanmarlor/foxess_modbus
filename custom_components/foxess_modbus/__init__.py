@@ -40,6 +40,7 @@ from .const import STARTUP_MESSAGE
 from .const import TCP
 from .const import UDP
 from .const import UNIQUE_ID_PREFIX
+from .identity import migrate_devices
 from .inverter_adapters import ADAPTERS
 from .inverter_profiles import inverter_connection_type_profile_from_config
 from .modbus_controller import ModbusController
@@ -62,6 +63,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # From here on, do not access entry.data and entry.options directly!
     entry_data = copy.deepcopy(dict(entry.data))
     entry_options = copy.deepcopy(dict(entry.options))
+
+    migrate_devices(hass, entry.entry_id, entry_data[INVERTERS])
 
     # Create this before throwing ConfigEntryAuthFailed, so the sensors, etc, platforms don't fail
     hass.data.setdefault(DOMAIN, HassData()).setdefault(
