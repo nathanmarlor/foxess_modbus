@@ -16,6 +16,7 @@ from typing import Iterator
 from homeassistant.components.logbook import async_log_entry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import device_registry
 from homeassistant.helpers import issue_registry
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.issue_registry import IssueSeverity
@@ -33,6 +34,7 @@ from .common.unload_controller import UnloadController
 from .const import DOMAIN
 from .const import ENTITY_ID_PREFIX
 from .const import FRIENDLY_NAME
+from .const import INVERTER_CONN
 from .const import INVERTER_MODEL
 from .const import MAX_READ
 from .inverter_profiles import INVERTER_PROFILES
@@ -290,6 +292,13 @@ class ModbusController(EntityController, UnloadController):
 
     async def _refresh(self, _time: datetime) -> None:
         """Refresh modbus data"""
+        # Match ModbusEntityMixin.device_info. Two inverters may share a config entry.
+        details = self.inverter_details
+        identifier = (DOMAIN, details[INVERTER_MODEL], details[INVERTER_CONN], details[FRIENDLY_NAME])
+        device = device_registry.async_get(self._hass).async_get_device(identifiers={identifier})  # type: ignore[arg-type]
+        if device is not None and device.disabled_by is not None:
+            return
+
         # Make sure that we don't do two refreshes at the same time, if one is too slow
         with _acquire_nonblocking(self._refresh_lock) as acquired:
             if not acquired:
