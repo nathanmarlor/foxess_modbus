@@ -60,6 +60,8 @@ Recommended installation is through [HACS][hacs]:
 
 ## Usage
 
+If a lifetime energy register drops to zero after a positive reading, its sensor shows unknown until a positive reading returns. Initial zeros are accepted. This does not edit past statistics.
+
 1. Navigate to Settings -> Devices & Services to find:
 
 ![Usage](images/usage.png)

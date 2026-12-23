@@ -11,8 +11,10 @@ from typing import Any
 from typing import Callable
 from typing import cast
 
+from homeassistant.components.sensor import RestoreSensor
 from homeassistant.components.sensor import SensorEntity
 from homeassistant.components.sensor import SensorEntityDescription
+from homeassistant.components.sensor import SensorExtraStoredData
 from homeassistant.const import Platform
 from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.typing import StateType
@@ -28,6 +30,22 @@ from .inverter_model_spec import ModbusAddressesSpec
 from .modbus_entity_mixin import ModbusEntityMixin
 
 _LOGGER = logging.getLogger(__name__)
+
+
+# Only hardware lifetime energy registers. Daily counters and remaining battery energy may legitimately reach zero.
+LIFETIME_ENERGY_KEYS = frozenset(
+    {
+        "solar_energy_total",
+        "total_yield_total",
+        "battery_charge_total",
+        "battery_discharge_total",
+        "feed_in_energy_total",
+        "grid_consumption_energy_total",
+        "input_energy_total",
+        "load_power_total",
+        "bms_watthours_total",
+    }
+)
 
 
 @dataclass(kw_only=True, **ENTITY_DESCRIPTION_KWARGS)
@@ -53,6 +71,8 @@ class ModbusSensorDescription(SensorEntityDescription, EntityFactory):  # type: 
     ) -> Entity | None:
         addresses = self._addresses_for_inverter_model(self.addresses, inverter_model, register_type)
         round_to = self.round_to if controller.inverter_details.get(ROUND_SENSOR_VALUES, False) else None
+        if self.key in LIFETIME_ENERGY_KEYS and addresses is not None:
+            return LifetimeEnergySensor(controller, self, addresses, round_to)
         return ModbusSensor(controller, self, addresses, round_to) if addresses is not None else None
 
     def serialize(self, inverter_model: Inv, register_type: RegisterType) -> dict[str, Any] | None:
@@ -172,3 +192,32 @@ class ModbusSensor(ModbusEntityMixin, SensorEntity):
     @property
     def addresses(self) -> list[int]:
         return self._addresses
+
+
+class LifetimeEnergySensor(ModbusSensor, RestoreSensor):
+    """Treat a zero following a positive lifetime reading as missing data (#1349)."""
+
+    _last_positive: int | float | None = None
+
+    async def async_added_to_hass(self) -> None:
+        # Seed the guard before subscribing. Never publish a restored value as a fresh sample.
+        previous = await self.async_get_last_sensor_data()
+        if previous is not None and previous.native_unit_of_measurement == self.native_unit_of_measurement:
+            value = previous.native_value
+            if isinstance(value, (int, float)) and value > 0:
+                self._last_positive = value
+        await super().async_added_to_hass()
+
+    @property
+    def extra_restore_state_data(self) -> SensorExtraStoredData:
+        # Preserve the guard even if HA shuts down during an outage.
+        return SensorExtraStoredData(self._last_positive, self.native_unit_of_measurement)
+
+    def _calculate_native_value(self) -> int | float | None:
+        value = super()._calculate_native_value()
+        if value == 0 and self._last_positive is not None:
+            return None
+        # A reset or rollover may legitimately produce a smaller positive reading.
+        if value is not None and value > 0:
+            self._last_positive = value
+        return value

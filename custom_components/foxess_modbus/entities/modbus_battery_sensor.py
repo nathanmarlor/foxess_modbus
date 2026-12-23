@@ -13,6 +13,8 @@ from ..common.types import Inv
 from ..common.types import RegisterType
 from .entity_factory import ENTITY_DESCRIPTION_KWARGS
 from .inverter_model_spec import ModbusAddressSpec
+from .modbus_sensor import LIFETIME_ENERGY_KEYS
+from .modbus_sensor import LifetimeEnergySensor
 from .modbus_sensor import ModbusSensor
 from .modbus_sensor import ModbusSensorDescription
 
@@ -35,8 +37,9 @@ class ModbusBatterySensorDescription(ModbusSensorDescription):  # type: ignore[m
             if self.bms_connect_state_address is not None
             else None
         )
+        sensor_type = BatteryLifetimeEnergySensor if self.key in LIFETIME_ENERGY_KEYS else ModbusBatterySensor
         return (
-            ModbusBatterySensor(
+            sensor_type(
                 controller,
                 self,
                 addresses,
@@ -88,3 +91,7 @@ class ModbusBatterySensor(ModbusSensor):
     @property
     def addresses(self) -> list[int]:
         return self._interested_addresses
+
+
+class BatteryLifetimeEnergySensor(ModbusBatterySensor, LifetimeEnergySensor):
+    """Keep the BMS connection check for hardware energy throughput."""
