@@ -77,6 +77,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             inverter[MODBUS_SLAVE],
             inverter[POLL_RATE],
             inverter[MAX_READ],
+            entry_id=entry.entry_id,
         )
         controllers.append(controller)
 

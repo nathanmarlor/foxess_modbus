@@ -16,6 +16,7 @@ from typing import Iterator
 from homeassistant.components.logbook import async_log_entry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import device_registry
 from homeassistant.helpers import issue_registry
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.issue_registry import IssueSeverity
@@ -33,6 +34,7 @@ from .common.unload_controller import UnloadController
 from .const import DOMAIN
 from .const import ENTITY_ID_PREFIX
 from .const import FRIENDLY_NAME
+from .const import INVERTER_CONN
 from .const import INVERTER_MODEL
 from .const import MAX_READ
 from .inverter_profiles import INVERTER_PROFILES
@@ -129,9 +131,12 @@ class ModbusController(EntityController, UnloadController):
         slave: int,
         poll_rate: int,
         max_read: int,
+        *,
+        entry_id: str | None = None,
     ) -> None:
         """Init"""
         self._hass = hass
+        self._entry_id = entry_id
         self._update_listeners: set[ModbusControllerEntity] = set()
         self._data: dict[int, RegisterValue] = {}
         self._client = client
@@ -290,6 +295,20 @@ class ModbusController(EntityController, UnloadController):
 
     async def _refresh(self, _time: datetime) -> None:
         """Refresh modbus data"""
+        if self._entry_id is not None:
+            details = self.inverter_details
+            # Match both the original device_info tuple and migrated two-part identifiers.
+            legacy = (DOMAIN, details[INVERTER_MODEL], details[INVERTER_CONN], details[FRIENDLY_NAME])
+            modern = (DOMAIN, details.get("_device_key"))
+            devices = device_registry.async_entries_for_config_entry(
+                device_registry.async_get(self._hass), self._entry_id
+            )
+            if any(
+                device.disabled_by is not None and any(tuple(key) in (legacy, modern) for key in device.identifiers)
+                for device in devices
+            ):
+                return
+
         # Make sure that we don't do two refreshes at the same time, if one is too slow
         with _acquire_nonblocking(self._refresh_lock) as acquired:
             if not acquired:

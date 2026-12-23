@@ -64,6 +64,8 @@ Recommended installation is through [HACS][hacs]:
 
 ![Usage](images/usage.png)
 
+Disabling an inverter device in Home Assistant pauses its scheduled Modbus polls. Other inverters in the same entry continue polling. Re-enabling the device resumes polling on the next interval.
+
 2. Select '1 device' to find all Modbus readings:
 
 ![Example](images/example.png)
