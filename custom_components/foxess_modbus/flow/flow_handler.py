@@ -25,6 +25,8 @@ from ..const import CONFIG_ENTRY_TITLE
 from ..const import CONFIG_SAVE_TIME
 from ..const import DOMAIN
 from ..const import INVERTERS
+from ..energy import make_unified_grid_source
+from ..energy import uses_unified_grid_source
 from ..inverter_adapters import ADAPTERS
 from ..inverter_adapters import InverterAdapter
 from ..inverter_adapters import InverterAdapterType
@@ -37,7 +39,7 @@ from .options_handler import OptionsHandler
 class FlowHandler(FlowHandlerMixin, config_entries.ConfigFlow, domain=DOMAIN):
     """Config flow for foxess_modbus."""
 
-    VERSION = 7
+    VERSION = 8
     CONNECTION_CLASS = config_entries.CONN_CLASS_LOCAL_POLL
 
     def __init__(self) -> None:
@@ -272,26 +274,30 @@ class FlowHandler(FlowHandlerMixin, config_entries.ConfigFlow, domain=DOMAIN):
                 ]
             )
 
-        grid_source = GridSourceType(type="grid", flow_from=[], flow_to=[], cost_adjustment_day=0.0)
-        for entity_id_prefix in entity_id_prefixes:
-            name_prefix = _prefix_name(entity_id_prefix)
-            grid_source["flow_from"].append(
-                FlowFromGridSourceType(
-                    stat_energy_from=f"{name_prefix}grid_consumption_energy_total",
-                    stat_cost=None,
-                    entity_energy_price=None,
-                    number_energy_price=None,
+        if uses_unified_grid_source():
+            for entity_id_prefix in entity_id_prefixes:
+                energy_prefs["energy_sources"].append(make_unified_grid_source(_prefix_name(entity_id_prefix)))
+        else:
+            grid_source = GridSourceType(type="grid", flow_from=[], flow_to=[], cost_adjustment_day=0.0)
+            for entity_id_prefix in entity_id_prefixes:
+                name_prefix = _prefix_name(entity_id_prefix)
+                grid_source["flow_from"].append(
+                    FlowFromGridSourceType(
+                        stat_energy_from=f"{name_prefix}grid_consumption_energy_total",
+                        stat_cost=None,
+                        entity_energy_price=None,
+                        number_energy_price=None,
+                    )
                 )
-            )
-            grid_source["flow_to"].append(
-                FlowToGridSourceType(
-                    stat_energy_to=f"{name_prefix}feed_in_energy_total",
-                    stat_compensation=None,
-                    entity_energy_price=None,
-                    number_energy_price=None,
+                grid_source["flow_to"].append(
+                    FlowToGridSourceType(
+                        stat_energy_to=f"{name_prefix}feed_in_energy_total",
+                        stat_compensation=None,
+                        entity_energy_price=None,
+                        number_energy_price=None,
+                    )
                 )
-            )
-        energy_prefs["energy_sources"].append(grid_source)
+            energy_prefs["energy_sources"].append(grid_source)
 
         await manager.async_update(energy_prefs)
 
