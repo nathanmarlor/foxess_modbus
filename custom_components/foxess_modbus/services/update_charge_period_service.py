@@ -253,17 +253,12 @@ async def _set_charge_periods(controller: ModbusController, charge_periods: list
             )
         )
 
-    # We expect all of the writes to have a contiguous set of addresses
-    write_values: list[int] = [None] * len(writes)  # type: ignore
-    write_start_address = min(write[0] for write in writes)
-
-    for address, value in writes:
-        i = address - write_start_address
-        assert i < len(write_values)
-        assert write_values[i] is None
-        write_values[i] = value
-
-    assert not any(x for x in write_values if x is None)
+    # A single block write must map each address exactly once.
+    writes.sort()
+    write_start_address = writes[0][0]
+    if any(address != write_start_address + i for i, (address, _) in enumerate(writes)):
+        raise HomeAssistantError("Charge period registers must be unique and contiguous")
+    write_values = [value for _, value in writes]
 
     try:
         await controller.write_registers(write_start_address, write_values)

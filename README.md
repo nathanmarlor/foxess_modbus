@@ -88,6 +88,8 @@ Updates one of the two charge periods (if supported by your inverter).
 
 ![Service](images/svc-charge-1.png)
 
+The charge period actions write one block. If the inverter profile has gaps or duplicate register addresses, the action stops before writing.
+
 ### Update All Charge Periods
 
 Sets all charge periods in one service call. The service "Update Charge Period" is easier for end-users to use.
