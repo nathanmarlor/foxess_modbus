@@ -60,6 +60,8 @@ Recommended installation is through [HACS][hacs]:
 
 ## Usage
 
+[Check a parallel H3 system](docs/parallel-h3.md)
+
 1. Navigate to Settings -> Devices & Services to find:
 
 ![Usage](images/usage.png)
