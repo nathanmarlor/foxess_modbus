@@ -2,6 +2,7 @@ from typing import Any
 from typing import Iterable
 from typing import cast
 from unittest.mock import MagicMock
+from unittest.mock import patch
 
 import pytest
 from homeassistant.components.binary_sensor import BinarySensorEntity
@@ -16,16 +17,19 @@ from custom_components.foxess_modbus.common.entity_controller import ModbusContr
 from custom_components.foxess_modbus.common.types import ConnectionType
 from custom_components.foxess_modbus.common.types import Inv
 from custom_components.foxess_modbus.common.types import InverterModel
+from custom_components.foxess_modbus.common.types import RegisterPollType
 from custom_components.foxess_modbus.common.types import RegisterType
 from custom_components.foxess_modbus.const import ENTITY_ID_PREFIX
 from custom_components.foxess_modbus.const import INVERTER_BASE
 from custom_components.foxess_modbus.const import INVERTER_CONN
 from custom_components.foxess_modbus.const import UNIQUE_ID_PREFIX
 from custom_components.foxess_modbus.entities.entity_descriptions import ENTITIES
-from custom_components.foxess_modbus.entities.modbus_sensor import ModbusSensorDescription
+from custom_components.foxess_modbus.entities.modbus_sensor import ModbusSensor
 from custom_components.foxess_modbus.inverter_profiles import INVERTER_PROFILES
 from custom_components.foxess_modbus.inverter_profiles import Version
 from custom_components.foxess_modbus.inverter_profiles import create_entities
+from custom_components.foxess_modbus.modbus_controller import ModbusController
+from custom_components.foxess_modbus.modbus_controller import RegisterValue
 
 
 @pytest.fixture
@@ -107,27 +111,56 @@ def test_entities(
     assert entities == snapshot_json
 
 
-def test_p100_battery_power_direction() -> None:
-    """Charging is negative on the P100. Exercise the signed reading and both derived sensors."""
-    sensors = {
-        factory.key: factory
-        for factory in ENTITIES
-        if isinstance(factory, ModbusSensorDescription)
-        and factory.key in {"invbatpower", "battery_charge", "battery_discharge"}
-        and factory.serialize(Inv.P100, RegisterType.HOLDING) is not None
+@pytest.mark.parametrize(
+    ("state", "high", "low", "status", "power"),
+    [
+        (0, 0, 0, "Idle", 0.0),
+        (1, 65535, 64042, "Charging", -1.494),
+        (2, 0, 213, "Discharging", 0.213),
+        (3, 0, 0, None, 0.0),  # Unknown state
+    ],
+)
+def test_p100_readings(state: int, high: int, low: int, status: str | None, power: float) -> None:
+    """Decode captured P100 register values, including signed high-word-first power."""
+    registers = {
+        37621: state,
+        39237: high,
+        39238: low,
+        39136: 65535,
+        39137: 65449,
+        39138: 64536,
+        39605: 0,
+        39606: 6130,
     }
-    for watts, charge, discharge in [(-717, 0.717, 0.0), (0, 0.0, 0.0), (717, 0.0, 0.717)]:
-        for key, expected in [
-            ("invbatpower", watts / 1000),
-            ("battery_charge", charge),
-            ("battery_discharge", discharge),
-        ]:
-            sensor = sensors[key]
-            assert sensor.signed and sensor.scale is not None
-            value = watts * sensor.scale
-            if sensor.post_process is not None:
-                value = sensor.post_process(value)
-            assert value == pytest.approx(expected)
+    data = {address: RegisterValue(RegisterPollType.PERIODICALLY, value) for address, value in registers.items()}
+    controller = MagicMock(_data=data, inverter_details={ENTITY_ID_PREFIX: ""})
+    controller.read = ModbusController.read.__get__(controller)
+    expected = {
+        "invbatpower": power,
+        "battery_charge": max(-power, 0),
+        "battery_discharge": max(power, 0),
+        "inv_power_Q": -0.087,
+        "inv_power_factor": -1.0,
+        "battery_charge_total": 61.3,
+    }
+    seen = set()
+    for factory in ENTITIES:
+        description = factory.serialize(Inv.P100, RegisterType.HOLDING)
+        if description is None:
+            continue
+        key = description["key"]
+        if key in expected or key == "battery_status":
+            entity = factory.create_entity_if_supported(controller, Inv.P100, RegisterType.HOLDING)
+            if key == "battery_status":
+                assert isinstance(entity, SensorEntity)
+                assert entity.native_value == status
+            else:
+                assert isinstance(entity, ModbusSensor)
+                with patch.object(entity, "schedule_update_ha_state"):
+                    entity.update_callback(set(registers))
+                assert entity.native_value == pytest.approx(expected[key])
+            seen.add(key)
+    assert seen == set(expected) | {"battery_status"}
 
 
 def test_p100_soc_limits_are_read_only() -> None:

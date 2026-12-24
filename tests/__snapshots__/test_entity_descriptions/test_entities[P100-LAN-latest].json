@@ -32,6 +32,28 @@
   },
   {
     "addresses": [
+      39608,
+      39607
+    ],
+    "key": "battery_charge_today",
+    "name": "Battery Charge Today",
+    "scale": 0.01,
+    "signed": true,
+    "type": "sensor"
+  },
+  {
+    "addresses": [
+      39606,
+      39605
+    ],
+    "key": "battery_charge_total",
+    "name": "Battery Charge Total",
+    "scale": 0.01,
+    "signed": false,
+    "type": "sensor"
+  },
+  {
+    "addresses": [
       39238,
       39237
     ],
@@ -54,6 +76,17 @@
   },
   {
     "addresses": [
+      39610,
+      39609
+    ],
+    "key": "battery_discharge_total",
+    "name": "Battery Discharge Total",
+    "scale": 0.01,
+    "signed": false,
+    "type": "sensor"
+  },
+  {
+    "addresses": [
       31024
     ],
     "key": "battery_soc",
@@ -71,6 +104,19 @@
     "scale": null,
     "signed": false,
     "type": "sensor"
+  },
+  {
+    "addresses": [
+      37621
+    ],
+    "key": "battery_status",
+    "name": "Battery Status",
+    "states": [
+      "Idle",
+      "Charging",
+      "Discharging"
+    ],
+    "type": "inverter-state-sensor"
   },
   {
     "addresses": [
@@ -198,6 +244,17 @@
   },
   {
     "addresses": [
+      39620,
+      39619
+    ],
+    "key": "grid_consumption_energy_today",
+    "name": "Grid Consumption Today",
+    "scale": 0.01,
+    "signed": true,
+    "type": "sensor"
+  },
+  {
+    "addresses": [
       39618,
       39617
     ],
@@ -220,11 +277,54 @@
   },
   {
     "addresses": [
+      39628,
+      39627
+    ],
+    "key": "input_energy_today",
+    "name": "Input Energy Today",
+    "scale": 0.01,
+    "signed": true,
+    "type": "sensor"
+  },
+  {
+    "addresses": [
+      39626,
+      39625
+    ],
+    "key": "input_energy_total",
+    "name": "Input Energy Total",
+    "scale": 0.01,
+    "signed": false,
+    "type": "sensor"
+  },
+  {
+    "addresses": [
       39135,
       39134
     ],
     "key": "inv_power",
     "name": "Inverter Power",
+    "scale": 0.001,
+    "signed": true,
+    "type": "sensor"
+  },
+  {
+    "addresses": [
+      39137,
+      39136
+    ],
+    "key": "inv_power_Q",
+    "name": "Inverter Power (Reactive)",
+    "scale": 0.001,
+    "signed": true,
+    "type": "sensor"
+  },
+  {
+    "addresses": [
+      39138
+    ],
+    "key": "inv_power_factor",
+    "name": "Inverter Power Factor",
     "scale": 0.001,
     "signed": true,
     "type": "sensor"
@@ -496,6 +596,28 @@
     ],
     "key": "solar_energy_total",
     "name": "Solar Generation Total",
+    "scale": 0.01,
+    "signed": false,
+    "type": "sensor"
+  },
+  {
+    "addresses": [
+      39624,
+      39623
+    ],
+    "key": "total_yield_today",
+    "name": "Yield Today",
+    "scale": 0.01,
+    "signed": true,
+    "type": "sensor"
+  },
+  {
+    "addresses": [
+      39622,
+      39621
+    ],
+    "key": "total_yield_total",
+    "name": "Yield Total",
     "scale": 0.01,
     "signed": false,
     "type": "sensor"

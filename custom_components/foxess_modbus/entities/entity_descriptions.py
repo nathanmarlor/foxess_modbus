@@ -977,7 +977,7 @@ def _h3_current_voltage_power_entities() -> Iterable[EntityFactory]:
         scale=0.001,
     )
 
-    def _inv_power_reactive(phase: str | None, addresses: list[ModbusAddressesSpec]) -> EntityFactory:
+    def _inv_power_reactive(phase: str | None, addresses: list[ModbusAddressesSpec]) -> ModbusSensorDescription:
         key_suffix = f"_{phase}" if phase is not None else ""
         name_suffix = f" {phase}" if phase is not None else ""
         return ModbusSensorDescription(
@@ -996,8 +996,24 @@ def _h3_current_voltage_power_entities() -> Iterable[EntityFactory]:
             validate=[Range(-100, 100)],
         )
 
-    yield _inv_power_reactive(
+    reactive_power = _inv_power_reactive(
         phase=None, addresses=[ModbusAddressesSpec(holding=[39137, 39136], models=Inv.H3_PRO_SET | Inv.H3_SMART)]
+    )
+    yield reactive_power
+    yield replace(
+        reactive_power,
+        addresses=[ModbusAddressesSpec(holding=[39137, 39136], models=Inv.P100)],
+        entity_registry_enabled_default=True,
+    )
+    # Preserve the signed ratio reported by the inverter, including negative values during generation.
+    yield ModbusSensorDescription(
+        key="inv_power_factor",
+        addresses=[ModbusAddressesSpec(holding=[39138], models=Inv.P100)],
+        name="Inverter Power Factor",
+        state_class=SensorStateClass.MEASUREMENT,
+        icon="mdi:meter-electric-outline",
+        scale=0.001,
+        validate=[Range(-1, 1)],
     )
     yield _inv_power_reactive(
         phase="R", addresses=[ModbusAddressesSpec(holding=[39257, 39256], models=Inv.H3_PRO_SET | Inv.H3_SMART)]
@@ -1761,6 +1777,13 @@ def _inverter_entities() -> Iterable[EntityFactory]:
         fault_set=H3_PRO_KH_133_FAULTS,
     )
 
+    # The BMS reports idle even at small nonzero currents.
+    yield ModbusInverterStateSensorDescription(
+        key="battery_status",
+        address=[ModbusAddressSpec(holding=37621, models=Inv.P100)],
+        name="Battery Status",
+        states=["Idle", "Charging", "Discharging"],
+    )
     yield ModbusInverterStateSensorDescription(
         key="inverter_state",
         address=[
@@ -1959,7 +1982,7 @@ def _inverter_entities() -> Iterable[EntityFactory]:
     yield _battery_charge_total(
         addresses=[
             ModbusAddressesSpec(
-                holding=[39606, 39605], models=Inv.H3_SMART | Inv.H3_PRO_SET & ~Inv.H3_PRO_PRE122 | Inv.EVO
+                holding=[39606, 39605], models=Inv.P100 | Inv.H3_SMART | Inv.H3_PRO_SET & ~Inv.H3_PRO_PRE122 | Inv.EVO
             ),
         ],
         scale=0.01,
@@ -2005,7 +2028,7 @@ def _inverter_entities() -> Iterable[EntityFactory]:
     yield _battery_charge_today(
         addresses=[
             ModbusAddressesSpec(
-                holding=[39608, 39607], models=Inv.H3_SMART | Inv.H3_PRO_SET & ~Inv.H3_PRO_PRE122 | Inv.EVO
+                holding=[39608, 39607], models=Inv.P100 | Inv.H3_SMART | Inv.H3_PRO_SET & ~Inv.H3_PRO_PRE122 | Inv.EVO
             ),
         ],
         scale=0.01,
@@ -2049,7 +2072,7 @@ def _inverter_entities() -> Iterable[EntityFactory]:
     yield _battery_discharge_total(
         addresses=[
             ModbusAddressesSpec(
-                holding=[39610, 39609], models=Inv.H3_SMART | Inv.H3_PRO_SET & ~Inv.H3_PRO_PRE122 | Inv.EVO
+                holding=[39610, 39609], models=Inv.P100 | Inv.H3_SMART | Inv.H3_PRO_SET & ~Inv.H3_PRO_PRE122 | Inv.EVO
             ),
         ],
         scale=0.01,
@@ -2285,7 +2308,7 @@ def _inverter_entities() -> Iterable[EntityFactory]:
     yield _grid_consumption_energy_today(
         addresses=[
             ModbusAddressesSpec(
-                holding=[39620, 39619], models=Inv.H3_SMART | Inv.H3_PRO_SET & ~Inv.H3_PRO_PRE122 | Inv.EVO
+                holding=[39620, 39619], models=Inv.P100 | Inv.H3_SMART | Inv.H3_PRO_SET & ~Inv.H3_PRO_PRE122 | Inv.EVO
             ),
         ],
         scale=0.01,
@@ -2319,7 +2342,7 @@ def _inverter_entities() -> Iterable[EntityFactory]:
     yield _total_yield_total(
         addresses=[
             ModbusAddressesSpec(
-                holding=[39622, 39621], models=Inv.H3_SMART | Inv.H3_PRO_SET & ~Inv.H3_PRO_PRE122 | Inv.EVO
+                holding=[39622, 39621], models=Inv.P100 | Inv.H3_SMART | Inv.H3_PRO_SET & ~Inv.H3_PRO_PRE122 | Inv.EVO
             ),
         ],
         scale=0.01,
@@ -2353,7 +2376,7 @@ def _inverter_entities() -> Iterable[EntityFactory]:
     yield _total_yield_today(
         addresses=[
             ModbusAddressesSpec(
-                holding=[39624, 39623], models=Inv.H3_SMART | Inv.H3_PRO_SET & ~Inv.H3_PRO_PRE122 | Inv.EVO
+                holding=[39624, 39623], models=Inv.P100 | Inv.H3_SMART | Inv.H3_PRO_SET & ~Inv.H3_PRO_PRE122 | Inv.EVO
             ),
         ],
         scale=0.01,
@@ -2398,7 +2421,7 @@ def _inverter_entities() -> Iterable[EntityFactory]:
     yield _input_energy_total(
         addresses=[
             ModbusAddressesSpec(
-                holding=[39626, 39625], models=Inv.H3_SMART | Inv.H3_PRO_SET & ~Inv.H3_PRO_PRE122 | Inv.EVO
+                holding=[39626, 39625], models=Inv.P100 | Inv.H3_SMART | Inv.H3_PRO_SET & ~Inv.H3_PRO_PRE122 | Inv.EVO
             ),
         ],
         scale=0.01,
@@ -2433,7 +2456,7 @@ def _inverter_entities() -> Iterable[EntityFactory]:
     yield _input_energy_today(
         addresses=[
             ModbusAddressesSpec(
-                holding=[39628, 39627], models=Inv.H3_SMART | Inv.H3_PRO_SET & ~Inv.H3_PRO_PRE122 | Inv.EVO
+                holding=[39628, 39627], models=Inv.P100 | Inv.H3_SMART | Inv.H3_PRO_SET & ~Inv.H3_PRO_PRE122 | Inv.EVO
             ),
         ],
         scale=0.01,
