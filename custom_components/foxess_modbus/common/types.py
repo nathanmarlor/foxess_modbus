@@ -39,6 +39,7 @@ class InverterModel(StrEnum):
     H1_G2 = "H1_G2"
 
     P1 = "P1"
+    P100 = "P100"
 
     AC1 = "AC1"
     AC1_G2 = "AC1_G2"
@@ -80,6 +81,7 @@ class Inv(Flag):
     """
 
     H1_LAN = auto()
+    P100 = auto()
     H1_G1 = auto()
     H1_G2_PRE144 = auto()
     H1_G2_144 = auto()
@@ -113,7 +115,7 @@ class Inv(Flag):
     # sensors (the PV1/PV2 energy integrations, and the PV Power sum of pv1_power + pv2_power). H1_US has three strings
     # and reads PV power directly from its own register, so it must not pick these up. H1_US entities opt in
     # explicitly with Inv.H1_US.
-    ALL = H1_LAN | H1_G1 | H1_G2_SET | KH_SET | H3_SET | H3_PRO_SET | H3_SMART | EVO
+    ALL = P100 | H1_LAN | H1_G1 | H1_G2_SET | KH_SET | H3_SET | H3_PRO_SET | H3_SMART | EVO
 
 
 class RegisterPollType(IntEnum):

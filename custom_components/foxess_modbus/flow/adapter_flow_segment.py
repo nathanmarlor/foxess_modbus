@@ -13,6 +13,7 @@ from ..client.modbus_client import ModbusClientFailedError
 from ..common.exceptions import AutoconnectFailedError
 from ..common.exceptions import UnsupportedInverterError
 from ..common.types import ConnectionType
+from ..common.types import InverterModel
 from ..const import RTU_OVER_TCP
 from ..const import SERIAL
 from ..const import TCP
@@ -20,6 +21,7 @@ from ..const import UDP
 from ..inverter_adapters import ADAPTERS
 from ..inverter_adapters import InverterAdapter
 from ..inverter_adapters import InverterAdapterType
+from ..inverter_profiles import INVERTER_PROFILES
 from ..modbus_controller import ModbusController
 from ..vendor.pymodbus import ConnectionException
 from ..vendor.pymodbus import ModbusIOException
@@ -283,6 +285,10 @@ class AdapterFlowSegment:
             base_model, full_model = await ModbusController.autodetect(
                 client, slave, adapter.config.inverter_config(protocol)
             )
+
+            connections = INVERTER_PROFILES[InverterModel(base_model)].connection_types
+            if adapter.connection_type not in connections and ConnectionType.AUX not in connections:
+                raise UnsupportedInverterError(full_model)
 
             self.inverter_data.inverter_base_model = base_model
             self.inverter_data.inverter_model = full_model
