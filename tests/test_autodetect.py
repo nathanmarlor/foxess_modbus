@@ -30,6 +30,21 @@ def test_decode_model_unpopulated() -> None:
     assert _decode_model([0xFFFF] * 15) == ""
 
 
+async def test_autodetect_p3_e_as_h3() -> None:
+    # Model registers as logged by a P3-6.0-E, see https://github.com/nathanmarlor/foxess_modbus/discussions/888
+    values = [32, 32, 32, 32, 80, 51, 45, 54, 46, 48, 45, 69, 32, 32, 32]
+    registers = dict(zip(range(30000, 30015), values, strict=True))
+
+    async def read_registers(start: int, count: int, *_args: Any) -> list[int]:
+        return [registers.get(start + i, 0) for i in range(count)]
+
+    client = MagicMock()
+    client.read_registers = AsyncMock(side_effect=read_registers)
+    client.close = AsyncMock()
+
+    assert await ModbusController.autodetect(client, 1, {MAX_READ: 8}) == (InverterModel.H3, "P3-6.0-E")
+
+
 async def test_autodetect_falls_back_to_sunspec() -> None:
     # Register contents taken from a WEG SIW200H S114 W20 (FoxESS H1-US): 30000 onwards is 0xFFFF, but the SunSpec
     # common block at 40000 has the model
