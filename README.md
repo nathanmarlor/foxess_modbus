@@ -43,7 +43,7 @@ See the documentation for details.
 
 ### Experimental FoxESS HQ3-15.0-M Power Cube support
 
-Select the direct LAN adapter for the `HQ3-15.0-M` over Modbus TCP. The profile exposes connection status, battery state of charge, battery state of health, battery temperature, daily battery charge and discharge energy, and daily and lifetime AC yield. PV production, grid power and house consumption require separate hardware validation.
+Select the direct LAN adapter for the `HQ3-15.0-M` over Modbus TCP. The profile exposes connection status, battery state of charge, battery state of health, battery temperature, daily battery charge and discharge energy, and daily and lifetime AC yield. It also exposes live grid import and export and total and per-phase load power. Grid voltage and frequency are available as optional entities. PV power, battery power, and daily house consumption require further hardware validation.
 
 The profile is read-only. Remote control, charging schedules, battery settings and the raw register write service are unavailable for this model.
 

@@ -94,12 +94,16 @@ H3_SMART_REGISTERS = SpecialRegisterConfig(
     invalid_register_ranges=[(41001, 41006), (41012, 41013), (41015, 41015)],
     individual_read_register_ranges=[(37609, 37620), (37632, 37636)],
 )
-# Keep HQ3 polls within the verified BMS and energy counter blocks.
+# Keep HQ3 polls within the verified telemetry blocks.
 HQ3_REGISTERS = SpecialRegisterConfig(
     invalid_register_ranges=[
         (37003, 37610),
         (37613, 37623),
-        (37625, 39606),
+        (37625, 38813),
+        (38816, 39122),
+        (39126, 39138),
+        (39140, 39218),
+        (39227, 39606),
         (39609, 39610),
         (39613, 39620),
     ],

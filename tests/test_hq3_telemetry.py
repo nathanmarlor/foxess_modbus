@@ -27,11 +27,19 @@ from custom_components.foxess_modbus.const import UNIQUE_ID_PREFIX
 
 
 @pytest.mark.usefixtures("enable_custom_integrations")
-async def test_hq3_decodes_telemetry_in_home_assistant(hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize(
+    ("grid_words", "grid_consumption", "feed_in"),
+    [([0xFFFF, 40986], 2.455, 0.0), ([0, 18420], 0.0, 1.842)],
+)
+async def test_hq3_decodes_telemetry_in_home_assistant(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, grid_words: list[int], grid_consumption: float, feed_in: float
+) -> None:
     blocks = {
         (37002, 1): [1],
         (37611, 2): [243, 63],
         (37624, 1): [97],
+        (38814, 2): grid_words,
+        (39219, 8): [0, 127, 0, 370, 0, 1834, 0, 2331],
         (39607, 2): [0, 123],
         (39611, 2): [0, 276],
         (39621, 4): [1, 464, 0, 234],
@@ -75,6 +83,13 @@ async def test_hq3_decodes_telemetry_in_home_assistant(hass: HomeAssistant, monk
             "battery_soc_1": 63,
             "battery_soh_1": 97,
             "battery_temp_1": 24.3,
+            "grid_ct": feed_in - grid_consumption,
+            "grid_consumption": grid_consumption,
+            "feed_in": feed_in,
+            "load_power_R": 0.127,
+            "load_power_S": 0.370,
+            "load_power_T": 1.834,
+            "load_power": 2.331,
             "battery_charge_today": 1.23,
             "battery_discharge_today": 2.76,
             "total_yield_total": 660.0,

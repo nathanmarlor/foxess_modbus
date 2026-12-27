@@ -852,21 +852,21 @@ def _h3_current_voltage_power_entities() -> Iterable[EntityFactory]:
         "R",
         addresses=[
             ModbusAddressesSpec(holding=[31006], models=Inv.H3_SET),
-            ModbusAddressesSpec(holding=[39123], models=Inv.H3_PRO_SET | Inv.H3_SMART | Inv.EVO),
+            ModbusAddressesSpec(holding=[39123], models=Inv.H3_PRO_SET | Inv.H3_SMART | Inv.EVO | Inv.HQ3),
         ],
     )
     yield _grid_voltage(
         "S",
         addresses=[
             ModbusAddressesSpec(holding=[31007], models=Inv.H3_SET),
-            ModbusAddressesSpec(holding=[39124], models=Inv.H3_PRO_SET | Inv.H3_SMART),
+            ModbusAddressesSpec(holding=[39124], models=Inv.H3_PRO_SET | Inv.H3_SMART | Inv.HQ3),
         ],
     )
     yield _grid_voltage(
         "T",
         addresses=[
             ModbusAddressesSpec(holding=[31008], models=Inv.H3_SET),
-            ModbusAddressesSpec(holding=[39125], models=Inv.H3_PRO_SET | Inv.H3_SMART),
+            ModbusAddressesSpec(holding=[39125], models=Inv.H3_PRO_SET | Inv.H3_SMART | Inv.HQ3),
         ],
     )
 
@@ -1145,7 +1145,7 @@ def _h3_current_voltage_power_entities() -> Iterable[EntityFactory]:
         phase=None,
         scale=0.0001,  # 0.1W
         addresses=[
-            ModbusAddressesSpec(holding=[38815, 38814], models=Inv.H3_PRO_SET | Inv.H3_SMART),
+            ModbusAddressesSpec(holding=[38815, 38814], models=Inv.H3_PRO_SET | Inv.H3_SMART | Inv.HQ3),
         ],
     )
     yield from _grid_ct(
@@ -1359,27 +1359,27 @@ def _h3_current_voltage_power_entities() -> Iterable[EntityFactory]:
         "R",
         addresses=[
             ModbusAddressesSpec(holding=[31029], models=Inv.H3_SET),
-            ModbusAddressesSpec(holding=[39220, 39219], models=Inv.H3_PRO_SET | Inv.H3_SMART),
+            ModbusAddressesSpec(holding=[39220, 39219], models=Inv.H3_PRO_SET | Inv.H3_SMART | Inv.HQ3),
         ],
     )
     yield _load_power(
         "S",
         addresses=[
             ModbusAddressesSpec(holding=[31030], models=Inv.H3_SET),
-            ModbusAddressesSpec(holding=[39222, 39221], models=Inv.H3_PRO_SET | Inv.H3_SMART),
+            ModbusAddressesSpec(holding=[39222, 39221], models=Inv.H3_PRO_SET | Inv.H3_SMART | Inv.HQ3),
         ],
     )
     yield _load_power(
         "T",
         addresses=[
             ModbusAddressesSpec(holding=[31031], models=Inv.H3_SET),
-            ModbusAddressesSpec(holding=[39224, 39223], models=Inv.H3_PRO_SET | Inv.H3_SMART),
+            ModbusAddressesSpec(holding=[39224, 39223], models=Inv.H3_PRO_SET | Inv.H3_SMART | Inv.HQ3),
         ],
     )
     yield _load_power(
         phase=None,
         addresses=[
-            ModbusAddressesSpec(holding=[39226, 39225], models=Inv.H3_PRO_SET | Inv.H3_SMART | Inv.EVO),
+            ModbusAddressesSpec(holding=[39226, 39225], models=Inv.H3_PRO_SET | Inv.H3_SMART | Inv.EVO | Inv.HQ3),
         ],
     )
 
@@ -1540,7 +1540,7 @@ def _inverter_entities() -> Iterable[EntityFactory]:
             ),
             ModbusAddressesSpec(holding=[31015], models=Inv.H3_SET),
             ModbusAddressesSpec(holding=[38847, 38846], models=Inv.H3_PRO_PRE122),
-            ModbusAddressesSpec(holding=[39139], models=Inv.H3_PRO_122 | Inv.H3_SMART | Inv.EVO),
+            ModbusAddressesSpec(holding=[39139], models=Inv.H3_PRO_122 | Inv.H3_SMART | Inv.EVO | Inv.HQ3),
         ],
         entity_registry_enabled_default=False,
         name="Grid Frequency",

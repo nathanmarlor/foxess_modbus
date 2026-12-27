@@ -53,6 +53,123 @@
   },
   {
     "addresses": [
+      38815,
+      38814
+    ],
+    "key": "feed_in",
+    "name": "Feed-in",
+    "scale": 0.0001,
+    "signed": true,
+    "type": "sensor"
+  },
+  {
+    "addresses": [
+      38815,
+      38814
+    ],
+    "key": "grid_consumption",
+    "name": "Grid Consumption",
+    "scale": 0.0001,
+    "signed": true,
+    "type": "sensor"
+  },
+  {
+    "addresses": [
+      38815,
+      38814
+    ],
+    "key": "grid_ct",
+    "name": "Grid CT",
+    "scale": 0.0001,
+    "signed": true,
+    "type": "sensor"
+  },
+  {
+    "addresses": [
+      39123
+    ],
+    "key": "grid_voltage_R",
+    "name": "Grid Voltage R",
+    "scale": 0.1,
+    "signed": false,
+    "type": "sensor"
+  },
+  {
+    "addresses": [
+      39124
+    ],
+    "key": "grid_voltage_S",
+    "name": "Grid Voltage S",
+    "scale": 0.1,
+    "signed": false,
+    "type": "sensor"
+  },
+  {
+    "addresses": [
+      39125
+    ],
+    "key": "grid_voltage_T",
+    "name": "Grid Voltage T",
+    "scale": 0.1,
+    "signed": false,
+    "type": "sensor"
+  },
+  {
+    "addresses": [
+      39226,
+      39225
+    ],
+    "key": "load_power",
+    "name": "Load Power",
+    "scale": 0.001,
+    "signed": true,
+    "type": "sensor"
+  },
+  {
+    "addresses": [
+      39220,
+      39219
+    ],
+    "key": "load_power_R",
+    "name": "Load Power R",
+    "scale": 0.001,
+    "signed": true,
+    "type": "sensor"
+  },
+  {
+    "addresses": [
+      39222,
+      39221
+    ],
+    "key": "load_power_S",
+    "name": "Load Power S",
+    "scale": 0.001,
+    "signed": true,
+    "type": "sensor"
+  },
+  {
+    "addresses": [
+      39224,
+      39223
+    ],
+    "key": "load_power_T",
+    "name": "Load Power T",
+    "scale": 0.001,
+    "signed": true,
+    "type": "sensor"
+  },
+  {
+    "addresses": [
+      39139
+    ],
+    "key": "rfreq",
+    "name": "Grid Frequency",
+    "scale": 0.01,
+    "signed": false,
+    "type": "sensor"
+  },
+  {
+    "addresses": [
       39624,
       39623
     ],
