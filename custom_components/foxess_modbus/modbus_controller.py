@@ -499,7 +499,7 @@ class ModbusController(EntityController, UnloadController):
     # List of (start address, [read values starting at that address])
     async def _read_all_registers(self) -> list[tuple[int, Iterable[int | None]]]:
         if not self._data and self._connection_type_profile.inverter_model_profile.model == InverterModel.HQ3:
-            # Until telemetry is mapped, poll the model block so Connection Status reflects a real read.
+            # Keep Connection Status based on a real read even with all telemetry sensors disabled.
             registers = await _read_holding_block(
                 self._client, self._slave, self._max_read, _MODEL_START_ADDRESS, _MODEL_LENGTH
             )

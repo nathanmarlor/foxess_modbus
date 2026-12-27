@@ -43,7 +43,7 @@ See the documentation for details.
 
 ### Experimental FoxESS HQ3-15.0-M Power Cube support
 
-Select the direct LAN adapter for the `HQ3-15.0-M` over Modbus TCP. The integration detects the 15 kW model and polls its model registers for connection status. Telemetry requires hardware validation of the Power Cube register map.
+Select the direct LAN adapter for the `HQ3-15.0-M` over Modbus TCP. The profile exposes connection status, battery state of charge, battery state of health, battery temperature, daily battery charge and discharge energy, and daily and lifetime AC yield. PV production, grid power and house consumption require separate hardware validation.
 
 The profile is read-only. Remote control, charging schedules, battery settings and the raw register write service are unavailable for this model.
 

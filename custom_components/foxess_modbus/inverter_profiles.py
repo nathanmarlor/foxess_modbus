@@ -94,6 +94,16 @@ H3_SMART_REGISTERS = SpecialRegisterConfig(
     invalid_register_ranges=[(41001, 41006), (41012, 41013), (41015, 41015)],
     individual_read_register_ranges=[(37609, 37620), (37632, 37636)],
 )
+# Keep HQ3 polls within the verified BMS and energy counter blocks.
+HQ3_REGISTERS = SpecialRegisterConfig(
+    invalid_register_ranges=[
+        (37003, 37610),
+        (37613, 37623),
+        (37625, 39606),
+        (39609, 39610),
+        (39613, 39620),
+    ],
+)
 # See https://github.com/nathanmarlor/foxess_modbus/pull/512
 KH_REGISTERS = SpecialRegisterConfig(
     invalid_register_ranges=[(41001, 41006), (41012, 41012), (41019, 43999), (31055, 31999)],
@@ -369,11 +379,12 @@ _INVERTER_PROFILES_LIST = [
         versions={None: Inv.H3_SMART},
         special_registers=H3_SMART_REGISTERS,
     ),
-    # Power Cube reports its own model. Telemetry mappings need independent hardware validation.
+    # Power Cube has a separate profile with individually verified telemetry mappings.
     InverterModelProfile(InverterModel.HQ3, r"^HQ3-(15\.0)-M\Z", read_only=True).add_connection_type(
         ConnectionType.LAN,
         RegisterType.HOLDING,
         versions={None: Inv.HQ3},
+        special_registers=HQ3_REGISTERS,
     ),
     # P3-Smart series (e.g. P3-8.0-SH)
     InverterModelProfile(InverterModel.P3_SMART, r"^P3-([\d\.]+)-SH\d*$").add_connection_type(
