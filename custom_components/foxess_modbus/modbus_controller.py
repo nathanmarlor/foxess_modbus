@@ -27,6 +27,7 @@ from .common.entity_controller import EntityRemoteControlManager
 from .common.entity_controller import ModbusControllerEntity
 from .common.exceptions import AutoconnectFailedError
 from .common.exceptions import UnsupportedInverterError
+from .common.types import InverterModel
 from .common.types import RegisterPollType
 from .common.types import RegisterType
 from .common.unload_controller import UnloadController
@@ -250,6 +251,9 @@ class ModbusController(EntityController, UnloadController):
 
     async def write_registers(self, start_address: int, values: list[int]) -> None:
         """Write multiple registers"""
+        if self._connection_type_profile.inverter_model_profile.read_only:
+            raise HomeAssistantError(f"Inverter {self._inverter_details[INVERTER_MODEL]} is read-only")
+
         _LOGGER.debug(
             "Writing registers for %s %s: (%s, %s)",
             self._client,
@@ -494,6 +498,15 @@ class ModbusController(EntityController, UnloadController):
 
     # List of (start address, [read values starting at that address])
     async def _read_all_registers(self) -> list[tuple[int, Iterable[int | None]]]:
+        if not self._data and self._connection_type_profile.inverter_model_profile.model == InverterModel.HQ3:
+            # Until telemetry is mapped, poll the model block so Connection Status reflects a real read.
+            registers = await _read_holding_block(
+                self._client, self._slave, self._max_read, _MODEL_START_ADDRESS, _MODEL_LENGTH
+            )
+            if _decode_model(registers) != self._inverter_details[INVERTER_MODEL]:
+                raise HomeAssistantError("Inverter model changed or could not be read")
+            return []
+
         def _is_illegal_address(ex: ModbusClientFailedError) -> bool:
             return (
                 isinstance(ex.response, ExceptionResponse)
@@ -600,7 +613,7 @@ class ModbusController(EntityController, UnloadController):
             await self._remote_control_manager.became_connected_callback()
 
     @staticmethod
-    async def autodetect(client: ModbusClient, slave: int, adapter_config: dict[str, Any]) -> tuple[str, str]:
+    async def autodetect(client: ModbusClient, slave: int, adapter_config: dict[str, Any]) -> tuple[InverterModel, str]:
         """
         Attempts to auto-detect the inverter type at the other end of the given connection
 
@@ -621,9 +634,8 @@ class ModbusController(EntityController, UnloadController):
             # are for the serial number (and there doesn't seem to be enough space to hold all models!)
             # The H3 starts the model number with a space, annoyingly.
             # Some models (H1-5.0-E-G2 and H3-PRO) pack two ASCII chars into each register.
-            register_values = await _read_holding_block(
-                client, slave, adapter_config, _MODEL_START_ADDRESS, _MODEL_LENGTH
-            )
+            max_read = adapter_config[MAX_READ]
+            register_values = await _read_holding_block(client, slave, max_read, _MODEL_START_ADDRESS, _MODEL_LENGTH)
             full_model = _decode_model(register_values)
 
             # Some OEM models (e.g. the WEG SIW200H US, a FoxESS H1-US) leave 30000 onwards unpopulated (0xFFFF), but
@@ -633,10 +645,10 @@ class ModbusController(EntityController, UnloadController):
                 # 40000 should still get the "Did not recognise inverter model" error below, rather than a bare read
                 # error, so any failure here is logged and otherwise ignored
                 try:
-                    marker = await _read_holding_block(client, slave, adapter_config, _SUNSPEC_MARKER_ADDRESS, 2)
+                    marker = await _read_holding_block(client, slave, max_read, _SUNSPEC_MARKER_ADDRESS, 2)
                     if marker == _SUNSPEC_MARKER:
                         sunspec_values = await _read_holding_block(
-                            client, slave, adapter_config, _SUNSPEC_MODEL_ADDRESS, _SUNSPEC_MODEL_LENGTH
+                            client, slave, max_read, _SUNSPEC_MODEL_ADDRESS, _SUNSPEC_MODEL_LENGTH
                         )
                         register_values = sunspec_values
                         full_model = _decode_model(sunspec_values)
@@ -662,20 +674,20 @@ class ModbusController(EntityController, UnloadController):
 
 
 async def _read_holding_block(
-    client: ModbusClient, slave: int, adapter_config: dict[str, Any], start_address: int, length: int
+    client: ModbusClient, slave: int, max_read: int, start_address: int, length: int
 ) -> list[int]:
-    """Reads `length` holding registers from `start_address`, splitting the read to respect the adapter's MAX_READ"""
+    """Read a contiguous block of holding registers, respecting the adapter's read limit."""
     register_values: list[int] = []
     while len(register_values) < length:
         register_values.extend(
             await client.read_registers(
                 start_address,
-                min(adapter_config[MAX_READ], length - len(register_values)),
+                min(max_read, length - len(register_values)),
                 RegisterType.HOLDING,
                 slave,
             )
         )
-        start_address += adapter_config[MAX_READ]
+        start_address += max_read
     return register_values
 
 

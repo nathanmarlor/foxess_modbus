@@ -41,6 +41,12 @@ See the documentation for details.
 
 **[See the wiki](https://github.com/nathanmarlor/foxess_modbus/wiki) for how-to articles and FAQs.**
 
+### Experimental FoxESS HQ3-15.0-M Power Cube support
+
+Select the direct LAN adapter for the `HQ3-15.0-M` over Modbus TCP. The integration detects the 15 kW model and polls its model registers for connection status. Telemetry requires hardware validation of the Power Cube register map.
+
+The profile is read-only. Remote control, charging schedules, battery settings and the raw register write service are unavailable for this model.
+
 ## Installation
 
 [![Quick installation link](https://my.home-assistant.io/badges/hacs_repository.svg)][my-hacs]

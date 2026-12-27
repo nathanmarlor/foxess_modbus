@@ -30,11 +30,14 @@ def client() -> MagicMock:
 
 
 @pytest.fixture
-async def controller(hass: HomeAssistant, client: MagicMock) -> AsyncIterator[ModbusController]:
+async def controller(
+    hass: HomeAssistant, client: MagicMock, request: pytest.FixtureRequest
+) -> AsyncIterator[ModbusController]:
+    model = getattr(request, "param", InverterModel.H3)
     inverter = {
-        INVERTER_BASE: InverterModel.H3,
-        INVERTER_CONN: ConnectionType.AUX,
-        INVERTER_MODEL: "H3-5.0-E",
+        INVERTER_BASE: model,
+        INVERTER_CONN: ConnectionType.LAN if model == InverterModel.HQ3 else ConnectionType.AUX,
+        INVERTER_MODEL: "HQ3-15.0-M" if model == InverterModel.HQ3 else "H3-5.0-E",
         FRIENDLY_NAME: "",
         ENTITY_ID_PREFIX: "",
         UNIQUE_ID_PREFIX: "",
@@ -57,4 +60,15 @@ async def test_failed_write_raises_home_assistant_error(controller: ModbusContro
 async def test_out_of_range_value_raises_home_assistant_error(controller: ModbusController, client: MagicMock) -> None:
     with pytest.raises(HomeAssistantError, match="must be between"):
         await controller.write_registers(41009, [70000])
+    client.write_registers.assert_not_called()
+
+
+@pytest.mark.parametrize("controller", [InverterModel.HQ3], indirect=True)
+async def test_hq3_rejects_writes(controller: ModbusController, client: MagicMock) -> None:
+    assert controller.charge_periods == []
+    assert controller.remote_control_manager is None
+    with pytest.raises(HomeAssistantError, match="HQ3-15.0-M is read-only"):
+        await controller.write_registers(46609, [20])
+    with pytest.raises(HomeAssistantError, match="HQ3-15.0-M is read-only"):
+        await controller.write_register(46609, 20)
     client.write_registers.assert_not_called()
