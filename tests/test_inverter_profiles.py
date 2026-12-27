@@ -35,3 +35,22 @@ def _detect(model: str) -> InverterModel:
 )
 def test_h3_model_detection(model: str, expected: InverterModel) -> None:
     assert _detect(model) == expected
+
+
+@pytest.mark.parametrize(
+    ("model", "expected_capacity"),
+    [
+        ("ENR-8.0HT", 8000),
+        ("ENR-10.0HT", 10000),
+        ("ENR-12.0HT", 12000),
+    ],
+)
+def test_energizer_three_phase_detection(model: str, expected_capacity: int) -> None:
+    assert _detect(model) == InverterModel.ENERGIZER_HT
+    assert INVERTER_PROFILES[_detect(model)].inverter_capacity(model) == expected_capacity
+
+
+def test_energizer_single_phase_is_not_detected_as_h3() -> None:
+    # The single-phase models end in "HS" and are based on the H1, so must not get the H3 register map
+    with pytest.raises(AssertionError, match="no profile matched"):
+        _detect("ENR-5.0HS")

@@ -26,6 +26,7 @@ Supported models:
 - Kuara H3
 - Sonnenkraft SK-HWR
 - STAR
+- Energizer Force (three-phase HT models)
 - Solavita SP
 - a-TroniX AX
 - a-Tronix AX Plus
