@@ -42,7 +42,7 @@ async def test_hq3_decodes_telemetry_in_home_assistant(
         (39219, 8): [0, 127, 0, 370, 0, 1834, 0, 2331],
         (39607, 2): [0, 123],
         (39611, 2): [0, 276],
-        (39621, 4): [1, 464, 0, 234],
+        (39617, 8): [1, 2445, 0, 786, 1, 464, 0, 234],
     }
 
     async def read_registers(address: int, count: int, register_type: RegisterType, slave: int) -> list[int]:
@@ -92,6 +92,8 @@ async def test_hq3_decodes_telemetry_in_home_assistant(
             "load_power": 2.331,
             "battery_charge_today": 1.23,
             "battery_discharge_today": 2.76,
+            "grid_consumption_energy_total": 679.81,
+            "grid_consumption_energy_today": 7.86,
             "total_yield_total": 660.0,
             "total_yield_today": 2.34,
         }

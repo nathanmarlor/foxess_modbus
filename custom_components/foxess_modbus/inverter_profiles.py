@@ -105,7 +105,7 @@ HQ3_REGISTERS = SpecialRegisterConfig(
         (39140, 39218),
         (39227, 39606),
         (39609, 39610),
-        (39613, 39620),
+        (39613, 39616),
     ],
 )
 # See https://github.com/nathanmarlor/foxess_modbus/pull/512
