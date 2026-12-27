@@ -5,6 +5,7 @@ from unittest.mock import call
 
 import pytest
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry  # type: ignore[import-untyped]
 
 from custom_components.foxess_modbus.client.modbus_client import ModbusClient
@@ -26,13 +27,37 @@ from custom_components.foxess_modbus.const import TCP
 from custom_components.foxess_modbus.const import UNIQUE_ID_PREFIX
 
 
+@pytest.fixture
+def hq3_entry(hass: HomeAssistant) -> MockConfigEntry:
+    inverter = {
+        ADAPTER_ID: "direct",
+        HOST: "inverter.example:502",
+        INVERTER_BASE: InverterModel.HQ3,
+        INVERTER_MODEL: "HQ3-15.0-M",
+        INVERTER_CONN: ConnectionType.LAN,
+        MODBUS_SLAVE: 247,
+        MODBUS_TYPE: TCP,
+        FRIENDLY_NAME: "",
+        ENTITY_ID_PREFIX: "",
+        UNIQUE_ID_PREFIX: "",
+    }
+    entry = MockConfigEntry(domain=DOMAIN, version=7, data={INVERTERS: {"inverter": inverter}})
+    entry.add_to_hass(hass)
+    return entry
+
+
 @pytest.mark.usefixtures("enable_custom_integrations")
 @pytest.mark.parametrize(
     ("grid_words", "grid_consumption", "feed_in"),
     [([0xFFFF, 40986], 2.455, 0.0), ([0, 18420], 0.0, 1.842)],
 )
 async def test_hq3_decodes_telemetry_in_home_assistant(
-    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, grid_words: list[int], grid_consumption: float, feed_in: float
+    hass: HomeAssistant,
+    hq3_entry: MockConfigEntry,
+    monkeypatch: pytest.MonkeyPatch,
+    grid_words: list[int],
+    grid_consumption: float,
+    feed_in: float,
 ) -> None:
     blocks = {
         (37002, 1): [1],
@@ -54,25 +79,11 @@ async def test_hq3_decodes_telemetry_in_home_assistant(
     monkeypatch.setattr(ModbusClient, "read_registers", read_mock)
     monkeypatch.setattr(ModbusClient, "close", AsyncMock())
 
-    inverter = {
-        ADAPTER_ID: "direct",
-        HOST: "inverter.example:502",
-        INVERTER_BASE: InverterModel.HQ3,
-        INVERTER_MODEL: "HQ3-15.0-M",
-        INVERTER_CONN: ConnectionType.LAN,
-        MODBUS_SLAVE: 247,
-        MODBUS_TYPE: TCP,
-        FRIENDLY_NAME: "",
-        ENTITY_ID_PREFIX: "",
-        UNIQUE_ID_PREFIX: "",
-    }
-    entry = MockConfigEntry(domain=DOMAIN, version=7, data={INVERTERS: {"inverter": inverter}})
-    entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
+    assert await hass.config_entries.async_setup(hq3_entry.entry_id)
     await hass.async_block_till_done()
 
     try:
-        controller = hass.data[DOMAIN][entry.entry_id]["controllers"][0]
+        controller = hass.data[DOMAIN][hq3_entry.entry_id]["controllers"][0]
         await controller._refresh(datetime.now(UTC))  # noqa: SLF001
         await hass.async_block_till_done()
 
@@ -102,4 +113,55 @@ async def test_hq3_decodes_telemetry_in_home_assistant(
             assert state is not None, key
             assert float(state.state) == pytest.approx(value), key
     finally:
-        assert await hass.config_entries.async_unload(entry.entry_id)
+        assert await hass.config_entries.async_unload(hq3_entry.entry_id)
+
+
+@pytest.mark.usefixtures("enable_custom_integrations")
+async def test_hq3_optional_grid_sensors_after_enable_and_reload(
+    hass: HomeAssistant, hq3_entry: MockConfigEntry, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    grid_blocks = {
+        (39123, 3): [2298, 2321, 2374],
+        (39139, 1): [4992],
+    }
+
+    async def read_registers(address: int, count: int, register_type: RegisterType, slave: int) -> list[int]:
+        assert register_type == RegisterType.HOLDING
+        assert slave == 247
+        return grid_blocks.get((address, count), [0] * count)
+
+    read_mock = AsyncMock(side_effect=read_registers)
+    monkeypatch.setattr(ModbusClient, "read_registers", read_mock)
+    monkeypatch.setattr(ModbusClient, "close", AsyncMock())
+
+    assert await hass.config_entries.async_setup(hq3_entry.entry_id)
+    await hass.async_block_till_done()
+
+    try:
+        registry = er.async_get(hass)
+        expected = {"rfreq": 49.92, "grid_voltage_R": 229.8, "grid_voltage_S": 232.1, "grid_voltage_T": 237.4}
+        enabled_sensors = {}
+        for key, value in expected.items():
+            entity_id = registry.async_get_entity_id("sensor", DOMAIN, f"{DOMAIN}_{key}")
+            assert entity_id is not None, key
+            entity = registry.async_get(entity_id)
+            assert entity is not None
+            assert entity.disabled_by == er.RegistryEntryDisabler.INTEGRATION
+            assert hass.states.get(entity_id) is None
+            registry.async_update_entity(entity_id, disabled_by=None)
+            enabled_sensors[entity_id] = value
+        await hass.async_block_till_done()
+
+        assert await hass.config_entries.async_reload(hq3_entry.entry_id)
+        await hass.async_block_till_done()
+        controller = hass.data[DOMAIN][hq3_entry.entry_id]["controllers"][0]
+        await controller._refresh(datetime.now(UTC))  # noqa: SLF001
+        await hass.async_block_till_done()
+
+        read_mock.assert_has_awaits([call(address, count, RegisterType.HOLDING, 247) for address, count in grid_blocks])
+        for entity_id, value in enabled_sensors.items():
+            state = hass.states.get(entity_id)
+            assert state is not None, entity_id
+            assert float(state.state) == pytest.approx(value), entity_id
+    finally:
+        assert await hass.config_entries.async_unload(hq3_entry.entry_id)

@@ -43,9 +43,11 @@ See the documentation for details.
 
 ### Experimental FoxESS HQ3-15.0-M Power Cube support
 
-Select the direct LAN adapter for the `HQ3-15.0-M` over Modbus TCP. The profile exposes connection status, battery state of charge, battery state of health, battery temperature, daily battery charge and discharge energy, and daily and lifetime AC yield. It also exposes live grid import and export, daily and lifetime grid import energy, and total and per-phase load power. Grid voltage and frequency are available as optional entities. PV power, battery power, grid export energy and daily house consumption require further hardware validation.
+Select the direct LAN adapter for the `HQ3-15.0-M` over Modbus TCP. The profile exposes connection status, battery state of charge, battery state of health, battery temperature, daily battery charge and discharge energy, and daily and lifetime AC yield. It also exposes live grid import and export, daily and lifetime grid import energy, and total and per-phase load power. PV power, battery power, grid export energy and daily house consumption require further hardware validation.
 
-The profile is read-only. Remote control, charging schedules, battery settings and the raw register write service are unavailable for this model.
+Grid frequency and the three grid voltage entities are disabled by default. Enable them in Home Assistant's entity settings and reload the FoxESS Modbus integration to load them immediately.
+
+The profile is read-only. Remote control, charging schedules and battery settings are unavailable for this model. The raw register write service rejects requests targeting this inverter.
 
 ## Installation
 
