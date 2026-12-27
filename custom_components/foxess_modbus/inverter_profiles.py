@@ -421,6 +421,15 @@ _INVERTER_PROFILES_LIST = [
         versions={None: Inv.H3_PRE180},
         special_registers=H3_REGISTERS,
     ),
+    # Energizer Force (rebadged H3), e.g. ENR-10.0HT
+    # The single-phase models end in HS (e.g. ENR-5.0HS). They're based on the H1, so mustn't be matched here
+    # See https://github.com/nathanmarlor/foxess_modbus/issues/1357
+    InverterModelProfile(InverterModel.ENERGIZER_HT, r"^ENR-([\d\.]+)HT").add_connection_type(
+        ConnectionType.AUX,
+        RegisterType.HOLDING,
+        versions={Version(1, 80): Inv.H3_PRE180, None: Inv.H3_180},
+        special_registers=H3_REGISTERS,
+    ),
     # Solavita SP
     # These have the form 'SP R8KH3', 'R10KH3', 'R12KH3', but the number doesn't map to a power
     # https://www.svcenergy.com/product/three-phase-solar-power-hybrid-inverter-sih
