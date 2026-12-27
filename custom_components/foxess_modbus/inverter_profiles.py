@@ -404,6 +404,16 @@ _INVERTER_PROFILES_LIST = [
         special_registers=H3_SMART_REGISTERS,
     ),
     # Sonnenkraft:
+    # SK-HWR-15.0 (sold as SK-HWR-15P): H3-Pro-15.0. Has to appear before SK_HWR.
+    # See https://github.com/nathanmarlor/foxess_modbus/issues/1298
+    # (there may be other H3-Pro based sizes, but only the 15kW has been seen so far)
+    InverterModelProfile(InverterModel.SK_HWR_PRO, r"^SK-HWR-(15(?:\.0)?)$").add_connection_type(
+        ConnectionType.AUX,
+        RegisterType.HOLDING,
+        versions={Version(1, 22): Inv.H3_PRO_PRE122, None: Inv.H3_PRO_122},
+        special_registers=H3_PRO_REGISTERS,
+    ),
+    # Sonnenkraft:
     # SK-HWR-8: H3-8.0-E
     # (presumably there are other sizes also)
     InverterModelProfile(InverterModel.SK_HWR, r"^SK-HWR-([\d\.]+)").add_connection_type(

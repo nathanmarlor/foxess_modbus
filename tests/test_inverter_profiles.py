@@ -2,6 +2,8 @@ import re
 
 import pytest
 
+from custom_components.foxess_modbus.common.types import ConnectionType
+from custom_components.foxess_modbus.common.types import Inv
 from custom_components.foxess_modbus.common.types import InverterModel
 from custom_components.foxess_modbus.inverter_profiles import INVERTER_PROFILES
 
@@ -35,3 +37,25 @@ def _detect(model: str) -> InverterModel:
 )
 def test_h3_model_detection(model: str, expected: InverterModel) -> None:
     assert _detect(model) == expected
+
+
+@pytest.mark.parametrize(
+    ("model", "expected", "expected_inv"),
+    [
+        # The 15kW model is a rebadged H3-Pro (issue #1298)
+        ("SK-HWR-15.0", InverterModel.SK_HWR_PRO, Inv.H3_PRO_122),
+        ("SK-HWR-15", InverterModel.SK_HWR_PRO, Inv.H3_PRO_122),
+        # The smaller models are rebadged H3s
+        ("SK-HWR-6", InverterModel.SK_HWR, Inv.H3_PRE180),
+        ("SK-HWR-8", InverterModel.SK_HWR, Inv.H3_PRE180),
+        ("SK-HWR-12.0", InverterModel.SK_HWR, Inv.H3_PRE180),
+        # The Smart models must not be affected by their size
+        ("SK-HWR-8.0 SMART", InverterModel.SK_HWR_SMART, Inv.H3_SMART),
+        ("SK-HWR-15.0 SMART", InverterModel.SK_HWR_SMART, Inv.H3_SMART),
+    ],
+)
+def test_sk_hwr_model_detection(model: str, expected: InverterModel, expected_inv: Inv) -> None:
+    detected = _detect(model)
+    assert detected == expected
+    profile = INVERTER_PROFILES[detected].connection_types[ConnectionType.AUX]
+    assert profile.get_inv_for_version(None) == expected_inv
