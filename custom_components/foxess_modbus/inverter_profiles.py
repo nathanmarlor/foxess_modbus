@@ -365,7 +365,9 @@ _INVERTER_PROFILES_LIST = [
         special_registers=H3_SMART_REGISTERS,
     ),
     # The H3 seems to use holding registers for everything
-    InverterModelProfile(InverterModel.H3, r"^H3-([\d\.]+)").add_connection_type(
+    # P3-x-E (e.g. P3-6.0-E) uses the same registers as the H3, see
+    # https://github.com/nathanmarlor/foxess_modbus/discussions/888. The -E is required, as other P3 models differ.
+    InverterModelProfile(InverterModel.H3, r"^(?:H3|P3(?=-[\d\.]+-E$))-([\d\.]+)").add_connection_type(
         ConnectionType.AUX,
         RegisterType.HOLDING,
         versions={Version(1, 80): Inv.H3_PRE180, None: Inv.H3_180},

@@ -19,7 +19,7 @@ See [Supported Features](https://github.com/nathanmarlor/foxess_modbus/wiki/Supp
 Supported models:
 
 - FoxESS H1 (including AC1, AIO-H1 and G2)
-- FoxESS H3 (including AC3 and AOI-H3)
+- FoxESS H3 (including AC3, AOI-H3 and P3-x-E, e.g. P3-6.0-E)
 - FoxESS H3 PRO
 - FoxESS P1
 - FoxESS KH

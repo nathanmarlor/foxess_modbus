@@ -35,3 +35,23 @@ def _detect(model: str) -> InverterModel:
 )
 def test_h3_model_detection(model: str, expected: InverterModel) -> None:
     assert _detect(model) == expected
+
+
+@pytest.mark.parametrize(
+    ("model", "expected", "capacity"),
+    [
+        # P3-x-E uses the H3 register map (issue #1334)
+        ("P3-6.0-E", InverterModel.H3, 6000),
+        # The other P3 ranges have their own register maps
+        ("P3-8.0-SH", InverterModel.P3_SMART, 8000),
+        ("P3-Pro-15.0", InverterModel.H3_PRO, 15000),
+    ],
+)
+def test_p3_model_detection(model: str, expected: InverterModel, capacity: int) -> None:
+    assert _detect(model) == expected
+    assert INVERTER_PROFILES[expected].inverter_capacity(model) == capacity
+
+
+def test_unknown_p3_variant_is_not_detected_as_h3() -> None:
+    with pytest.raises(AssertionError, match="no profile matched"):
+        _detect("P3-6.0-X")
