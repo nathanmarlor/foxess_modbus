@@ -95,6 +95,7 @@ H3_SMART_REGISTERS = SpecialRegisterConfig(
     individual_read_register_ranges=[(37609, 37620), (37632, 37636)],
 )
 # Keep HQ3 polls within the verified telemetry blocks.
+# PV, battery and load measurements: https://github.com/nathanmarlor/foxess_modbus/pull/1390#issuecomment-8131363869
 HQ3_REGISTERS = SpecialRegisterConfig(
     invalid_register_ranges=[
         (37003, 37610),
@@ -103,9 +104,12 @@ HQ3_REGISTERS = SpecialRegisterConfig(
         (38816, 39122),
         (39126, 39138),
         (39140, 39218),
-        (39227, 39606),
-        (39609, 39610),
+        (39227, 39236),
+        (39239, 39278),
+        (39283, 39600),
+        (39603, 39604),
         (39613, 39616),
+        (39625, 39628),
     ],
 )
 # See https://github.com/nathanmarlor/foxess_modbus/pull/512

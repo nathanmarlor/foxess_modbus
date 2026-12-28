@@ -48,8 +48,11 @@ def hq3_entry(hass: HomeAssistant) -> MockConfigEntry:
 
 @pytest.mark.usefixtures("enable_custom_integrations")
 @pytest.mark.parametrize(
-    ("grid_words", "grid_consumption", "feed_in"),
-    [([0xFFFF, 40986], 2.455, 0.0), ([0, 18420], 0.0, 1.842)],
+    ("grid_words", "grid_consumption", "feed_in", "battery_words", "battery_power"),
+    [
+        ([0xFFFF, 40986], 2.455, 0.0, [0xFFFF, 64286], -1.25),
+        ([0, 18420], 0.0, 1.842, [0, 2500], 2.5),
+    ],
 )
 async def test_hq3_decodes_telemetry_in_home_assistant(
     hass: HomeAssistant,
@@ -58,6 +61,8 @@ async def test_hq3_decodes_telemetry_in_home_assistant(
     grid_words: list[int],
     grid_consumption: float,
     feed_in: float,
+    battery_words: list[int],
+    battery_power: float,
 ) -> None:
     blocks = {
         (37002, 1): [1],
@@ -65,9 +70,12 @@ async def test_hq3_decodes_telemetry_in_home_assistant(
         (37624, 1): [97],
         (38814, 2): grid_words,
         (39219, 8): [0, 127, 0, 370, 0, 1834, 0, 2331],
-        (39607, 2): [0, 123],
-        (39611, 2): [0, 276],
+        (39237, 2): battery_words,
+        (39279, 4): [0, 2130, 0, 1480],
+        (39601, 2): [2, 3456],
+        (39605, 8): [1, 5678, 0, 123, 1, 2345, 0, 276],
         (39617, 8): [1, 2445, 0, 786, 1, 464, 0, 234],
+        (39629, 2): [3, 4567],
     }
 
     async def read_registers(address: int, count: int, register_type: RegisterType, slave: int) -> list[int]:
@@ -97,21 +105,31 @@ async def test_hq3_decodes_telemetry_in_home_assistant(
             "grid_ct": feed_in - grid_consumption,
             "grid_consumption": grid_consumption,
             "feed_in": feed_in,
+            "pv1_power": 2.13,
+            "pv2_power": 1.48,
             "load_power_R": 0.127,
             "load_power_S": 0.370,
             "load_power_T": 1.834,
             "load_power": 2.331,
+            "invbatpower": battery_power,
+            "battery_charge": max(-battery_power, 0),
+            "battery_discharge": max(battery_power, 0),
             "battery_charge_today": 1.23,
+            "battery_charge_total": 712.14,
             "battery_discharge_today": 2.76,
+            "battery_discharge_total": 678.81,
             "grid_consumption_energy_total": 679.81,
             "grid_consumption_energy_today": 7.86,
             "total_yield_total": 660.0,
             "total_yield_today": 2.34,
+            "solar_energy_total": 1345.28,
+            "load_power_total": 2011.75,
         }
         for key, value in expected.items():
             state = hass.states.get(f"sensor.{key}")
             assert state is not None, key
             assert float(state.state) == pytest.approx(value), key
+        assert hass.states.get("sensor.pv_power_now") is None
     finally:
         assert await hass.config_entries.async_unload(hq3_entry.entry_id)
 
