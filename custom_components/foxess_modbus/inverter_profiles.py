@@ -94,6 +94,24 @@ H3_SMART_REGISTERS = SpecialRegisterConfig(
     invalid_register_ranges=[(41001, 41006), (41012, 41013), (41015, 41015)],
     individual_read_register_ranges=[(37609, 37620), (37632, 37636)],
 )
+# Keep HQ3 polls within the verified telemetry blocks.
+# PV, battery and load measurements: https://github.com/nathanmarlor/foxess_modbus/pull/1390#issuecomment-8131363869
+HQ3_REGISTERS = SpecialRegisterConfig(
+    invalid_register_ranges=[
+        (37003, 37610),
+        (37613, 37623),
+        (37625, 38813),
+        (38816, 39122),
+        (39126, 39138),
+        (39140, 39218),
+        (39227, 39236),
+        (39239, 39278),
+        (39283, 39600),
+        (39603, 39604),
+        (39613, 39616),
+        (39625, 39628),
+    ],
+)
 # See https://github.com/nathanmarlor/foxess_modbus/pull/512
 KH_REGISTERS = SpecialRegisterConfig(
     invalid_register_ranges=[(41001, 41006), (41012, 41012), (41019, 43999), (31055, 31999)],
@@ -226,9 +244,17 @@ class InverterModelConnectionTypeProfile:
 class InverterModelProfile:
     """Describes the capabilities of an inverter model"""
 
-    def __init__(self, model: InverterModel, model_pattern: str, capacity_parser: CapacityParser | None = None) -> None:
+    def __init__(
+        self,
+        model: InverterModel,
+        model_pattern: str,
+        capacity_parser: CapacityParser | None = None,
+        *,
+        read_only: bool = False,
+    ) -> None:
         self.model = model
         self.model_pattern = model_pattern
+        self.read_only = read_only
         self._capacity_parser = capacity_parser if capacity_parser is not None else CapacityParser.DEFAULT
         self.connection_types: dict[ConnectionType, InverterModelConnectionTypeProfile] = {}
 
@@ -253,6 +279,10 @@ class InverterModelProfile:
             special_registers,
         )
         return self
+
+    def get_connection_profile(self, connection_type: ConnectionType) -> InverterModelConnectionTypeProfile | None:
+        # Profiles that use the same map for LAN and AUX only list AUX.
+        return self.connection_types.get(connection_type) or self.connection_types.get(ConnectionType.AUX)
 
     def inverter_capacity(self, inverter_model: str) -> int:
         match = re.match(self.model_pattern, inverter_model)
@@ -356,6 +386,13 @@ _INVERTER_PROFILES_LIST = [
         RegisterType.HOLDING,
         versions={None: Inv.H3_SMART},
         special_registers=H3_SMART_REGISTERS,
+    ),
+    # Power Cube has a separate profile with individually verified telemetry mappings.
+    InverterModelProfile(InverterModel.HQ3, r"^HQ3-(15\.0)-M\Z", read_only=True).add_connection_type(
+        ConnectionType.LAN,
+        RegisterType.HOLDING,
+        versions={None: Inv.HQ3},
+        special_registers=HQ3_REGISTERS,
     ),
     # P3-Smart series (e.g. P3-8.0-SH)
     InverterModelProfile(InverterModel.P3_SMART, r"^P3-([\d\.]+)-SH\d*$").add_connection_type(
@@ -524,7 +561,7 @@ _INVERTER_PROFILES_LIST = [
 
 INVERTER_PROFILES = {x.model: x for x in _INVERTER_PROFILES_LIST}
 assert len(INVERTER_PROFILES) == len(_INVERTER_PROFILES_LIST)
-assert all(ConnectionType.AUX in x.connection_types for x in _INVERTER_PROFILES_LIST)
+assert all(x.connection_types for x in _INVERTER_PROFILES_LIST)
 
 
 def create_entities(
@@ -544,10 +581,7 @@ def inverter_connection_type_profile_from_config(inverter_config: dict[str, Any]
 
     model_profile = INVERTER_PROFILES[inverter_model]
 
-    connection_type_profile = model_profile.connection_types.get(connection_type, None)
-    # Some models support AUX and LAN identically, and we only list AUX in the profiles. In this case, try AUX
-    if connection_type_profile is None and connection_type != ConnectionType.AUX:
-        connection_type_profile = model_profile.connection_types.get(ConnectionType.AUX, None)
+    connection_type_profile = model_profile.get_connection_profile(connection_type)
 
     assert connection_type_profile is not None, (
         f"Model {inverter_model} does not support connection type {connection_type} (or AUX)"

@@ -1,14 +1,25 @@
 import logging
+from datetime import UTC
+from datetime import datetime
 from typing import Any
 from unittest.mock import AsyncMock
 from unittest.mock import MagicMock
+from unittest.mock import call
 
 import pytest
+from homeassistant.core import HomeAssistant
 
 from custom_components.foxess_modbus.common.exceptions import AutoconnectFailedError
 from custom_components.foxess_modbus.common.exceptions import UnsupportedInverterError
+from custom_components.foxess_modbus.common.types import ConnectionType
 from custom_components.foxess_modbus.common.types import InverterModel
+from custom_components.foxess_modbus.common.types import RegisterType
+from custom_components.foxess_modbus.const import ENTITY_ID_PREFIX
+from custom_components.foxess_modbus.const import INVERTER_BASE
+from custom_components.foxess_modbus.const import INVERTER_CONN
+from custom_components.foxess_modbus.const import INVERTER_MODEL
 from custom_components.foxess_modbus.const import MAX_READ
+from custom_components.foxess_modbus.inverter_profiles import inverter_connection_type_profile_from_config
 from custom_components.foxess_modbus.modbus_controller import ModbusController
 from custom_components.foxess_modbus.modbus_controller import _decode_model
 
@@ -28,6 +39,43 @@ def test_decode_model_one_char_per_register() -> None:
 
 def test_decode_model_unpopulated() -> None:
     assert _decode_model([0xFFFF] * 15) == ""
+
+
+@pytest.mark.parametrize("packed", [True, False])
+async def test_autodetect_hq3(packed: bool) -> None:
+    model = "HQ3-15.0-M"
+    words = _packed(model, 15) if packed else [ord(c) for c in model.ljust(15)]
+    client = MagicMock()
+    client.read_registers = AsyncMock(side_effect=[words[:8], words[8:]])
+    client.close = AsyncMock()
+
+    assert await ModbusController.autodetect(client, 247, {MAX_READ: 8}) == (InverterModel.HQ3, model)
+    assert client.read_registers.await_args_list == [
+        call(30000, 8, RegisterType.HOLDING, 247),
+        call(30008, 7, RegisterType.HOLDING, 247),
+    ]
+    client.close.assert_awaited_once()
+
+
+async def test_hq3_polls_model_block_for_connection_status(hass: HomeAssistant) -> None:
+    model = "HQ3-15.0-M"
+    details = {
+        ENTITY_ID_PREFIX: "",
+        INVERTER_BASE: InverterModel.HQ3,
+        INVERTER_CONN: ConnectionType.LAN,
+        INVERTER_MODEL: model,
+    }
+    client = MagicMock()
+    client.read_registers = AsyncMock(return_value=_packed(model, 15))
+    profile = inverter_connection_type_profile_from_config(details)
+    controller = ModbusController(hass, client, profile, details, 247, 10, 100)
+    try:
+        await controller._refresh(datetime.now(UTC))  # noqa: SLF001
+        client.read_registers.assert_awaited_once_with(30000, 15, RegisterType.HOLDING, 247)
+        assert controller.is_connected
+        assert controller.current_connection_error is None
+    finally:
+        controller.unload()
 
 
 async def test_autodetect_falls_back_to_sunspec() -> None:

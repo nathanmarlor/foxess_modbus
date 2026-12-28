@@ -20,6 +20,7 @@ from ..const import UDP
 from ..inverter_adapters import ADAPTERS
 from ..inverter_adapters import InverterAdapter
 from ..inverter_adapters import InverterAdapterType
+from ..inverter_profiles import INVERTER_PROFILES
 from ..modbus_controller import ModbusController
 from ..vendor.pymodbus import ConnectionException
 from ..vendor.pymodbus import ModbusIOException
@@ -283,6 +284,10 @@ class AdapterFlowSegment:
             base_model, full_model = await ModbusController.autodetect(
                 client, slave, adapter.config.inverter_config(protocol)
             )
+            if INVERTER_PROFILES[base_model].get_connection_profile(adapter.connection_type) is None:
+                raise ValidationFailedError(
+                    {"base": "inverter_connection_not_supported"}, error_placeholders={"model": full_model}
+                )
 
             self.inverter_data.inverter_base_model = base_model
             self.inverter_data.inverter_model = full_model

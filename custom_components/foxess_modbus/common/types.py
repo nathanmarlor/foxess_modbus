@@ -64,6 +64,7 @@ class InverterModel(StrEnum):
     H3_PRO = "H3_PRO"
     AMPERE_STORAGE_PRO = "AMPERE_STORAGE_PRO"
     H3_SMART = "H3_SMART"
+    HQ3 = "HQ3"
 
     P3_SMART = "P3_SMART"
     EVO = "EVO"
@@ -102,6 +103,7 @@ class Inv(Flag):
     H3_PRO_SET = H3_PRO_PRE122 | H3_PRO_122
 
     H3_SMART = auto()
+    HQ3 = auto()
 
     EVO = auto()
 
